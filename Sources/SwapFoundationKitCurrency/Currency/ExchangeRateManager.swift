@@ -145,10 +145,17 @@ public actor ExchangeRateManager: NSObject, XMLParserDelegate {
             throw Self.mapTransportError(error)
         }
 
+        // The pairs are collected while `parse()` runs and applied here, on the actor, before this
+        // returns. Applying each one in its own task let the caller save the cache, and report the
+        // fetch as done, while the rates in memory were still the previous ones.
+        let collector = ExchangeRateXMLCollector()
         let parser = XMLParser(data: data)
-        parser.delegate = self
+        parser.delegate = collector
         guard parser.parse() else {
             throw URLError(.cannotParseResponse)
+        }
+        for pair in collector.pairs {
+            mergeExchangeRate(for: pair.currency, with: pair.rate)
         }
     }
 
@@ -189,6 +196,8 @@ public actor ExchangeRateManager: NSObject, XMLParserDelegate {
 
     // MARK: - XMLParserDelegate
 
+    /// Kept for source compatibility. The manager no longer parses through itself: a rate applied
+    /// from here lands in a later task, after the caller has moved on.
     public nonisolated func parser(
         _ parser: XMLParser,
         didStartElement elementName: String,
@@ -204,7 +213,7 @@ public actor ExchangeRateManager: NSObject, XMLParserDelegate {
         }
     }
 
-    private func mergeExchangeRate(for currency: String, with rate: String) async {
+    private func mergeExchangeRate(for currency: String, with rate: String) {
         guard let availableCurrency = Currency(rawValue: currency),
               let doubleRate = Double(rate) else {
             return

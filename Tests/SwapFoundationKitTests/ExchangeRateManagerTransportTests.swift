@@ -66,6 +66,24 @@ final class ExchangeRateManagerTransportTests: XCTestCase {
         XCTAssertEqual(callCount, 1)
     }
 
+    /// The parsed rates are in place the moment the fetch returns. They used to be applied in
+    /// later tasks, so the cache was saved, and the fetch reported done, with the old rates.
+    func testFetchAndParseHasAppliedTheRatesByTheTimeItReturns() async throws {
+        let url = URL(string: "https://exchange.example.com/rates.xml")!
+        let transport = FakeExchangeRateTransport(
+            outcome: .success(data: Data(Self.validECBXML.utf8), statusCode: 200)
+        )
+        let manager = ExchangeRateManager(exchangeRateURL: url, transport: transport)
+        let fallback = Currency.fallBackExchangeRates.rates[.GBP]
+
+        try await manager.fetchAndParseForTesting()
+
+        let rate = await manager.exchangeRates[.GBP]
+        XCTAssertEqual(rate, 0.85)
+        // Only meaningful while the fixture differs from the fallback table.
+        XCTAssertNotNil(fallback)
+    }
+
     func testFetchAndParseThrowsBadServerResponseForNon2xxStatus() async {
         let url = URL(string: "https://exchange.example.com/rates.xml")!
         let transport = FakeExchangeRateTransport(
