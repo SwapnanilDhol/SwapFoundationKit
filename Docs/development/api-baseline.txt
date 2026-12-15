@@ -12,7 +12,7 @@
 # Per-target totals (declarations = all public, located symbols;
 # types = top-level class/struct/enum/protocol/typealias only):
 #   target                             declarations    types
-#   SwapFoundationKit                          1537      115
+#   SwapFoundationKit                          1519      115
 #   SwapFoundationKitNetworking                 135       16
 #   SwapFoundationKitAuthentication             201       34
 #   SwapFoundationKitSync                       110       18
@@ -26,7 +26,7 @@
 #
 # SwapFoundationKit — per-domain breakdown (public declarations / top-level public types):
 #   domain               declarations    types
-#   UI                            986       67
+#   UI                            968       67
 #   Extensions                    210        3
 #   Services                      209       33
 #   Protocols                      58        4
@@ -34,11 +34,11 @@
 #   Utilities                      36        6
 #
 # SwapFoundationKit — declarations by kind:
-#   method                  597
-#   property                453
+#   method                  576
+#   property                454
 #   enum.case               134
-#   init                    111
-#   struct                   68
+#   init                    112
+#   struct                   69
 #   type.method              56
 #   enum                     41
 #   type.property            35
@@ -807,45 +807,17 @@ SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPicker
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:210 | SFKItemPickerView.init(pageTitle:sections:selection:configuration:onSelect:)
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:236 | SFKItemPickerView.init(pageTitle:sections:selections:configuration:onSelect:)
 SwapFoundationKit | property | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:261 | SFKItemPickerView.body
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | AppFooterView.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | BarcodeScannerScreen.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | BarcodeScannerView.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKAppPromotionCard.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKAuraGlowBackground.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKAuraLayer.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKBadge.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKButton.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKCard.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKChip.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKColorPickerSheet.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKCompactButton.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKEmptyStateView.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKItemPickerView.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKMenuChip.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKNumberPad.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKNumberPadButton.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKPhotoPicker.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKProBannerView.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKRemoteBannerCard.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSegmentedProgress.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSelectableChip.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsBindingRow.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsPicker.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsRow.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsScreen.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsSection.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsToggle.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKTextField.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | TopAuraBackground.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | View.sfkGroupsAmountText(_:locale:)
-SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:41 | SFKAmountInput
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:43 | SFKAmountInput.text
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:48 | SFKAmountInput.maxIntegerDigits
-SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:50 | SFKAmountInput.init(text:maxIntegerDigits:)
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:56 | SFKAmountInput.isEmpty
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:71 | SFKAmountInput.apply(_:decimalSeparator:)
-SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:135 | SFKAmountInput.grouped(_:locale:)
-SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:168 | SFKAmountInput.ungrouped(_:locale:)
+SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:47 | SFKAmountInput.TextField
+SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:67 | SFKAmountInput.TextField.init(_:text:isFocused:locale:font:alignment:minimumScaleFactor:)
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:85 | SFKAmountInput.TextField.body
+SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:40 | SFKAmountInput
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:42 | SFKAmountInput.text
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:47 | SFKAmountInput.maxIntegerDigits
+SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:49 | SFKAmountInput.init(text:maxIntegerDigits:)
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:55 | SFKAmountInput.isEmpty
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:70 | SFKAmountInput.apply(_:decimalSeparator:)
+SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:133 | SFKAmountInput.grouped(_:locale:)
+SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:166 | SFKAmountInput.ungrouped(_:locale:)
 SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:27 | SFKNumberPad
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:35 | SFKNumberPad.init(action:)
 SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:39 | SFKNumberPad.body
@@ -914,6 +886,7 @@ SwapFoundationKit | property | Sources/SwapFoundationKit/UI/Onboarding/SFKSelect
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | AppFooterView.sfkFlowTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | BarcodeScannerScreen.sfkFlowTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | BarcodeScannerView.sfkFlowTitleStyle()
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | SFKAmountInput.TextField.sfkFlowTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | SFKAppPromotionCard.sfkFlowTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | SFKAuraGlowBackground.sfkFlowTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:36 | SFKAuraLayer.sfkFlowTitleStyle()
@@ -945,6 +918,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypograp
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | AppFooterView.sfkFlowSubtitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | BarcodeScannerScreen.sfkFlowSubtitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | BarcodeScannerView.sfkFlowSubtitleStyle()
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | SFKAmountInput.TextField.sfkFlowSubtitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | SFKAppPromotionCard.sfkFlowSubtitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | SFKAuraGlowBackground.sfkFlowSubtitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:44 | SFKAuraLayer.sfkFlowSubtitleStyle()
@@ -976,6 +950,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypograp
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | AppFooterView.sfkFlowCardTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | BarcodeScannerScreen.sfkFlowCardTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | BarcodeScannerView.sfkFlowCardTitleStyle()
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | SFKAmountInput.TextField.sfkFlowCardTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | SFKAppPromotionCard.sfkFlowCardTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | SFKAuraGlowBackground.sfkFlowCardTitleStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:50 | SFKAuraLayer.sfkFlowCardTitleStyle()
@@ -1007,6 +982,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypograp
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | AppFooterView.sfkFlowCardBodyStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | BarcodeScannerScreen.sfkFlowCardBodyStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | BarcodeScannerView.sfkFlowCardBodyStyle()
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | SFKAmountInput.TextField.sfkFlowCardBodyStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | SFKAppPromotionCard.sfkFlowCardBodyStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | SFKAuraGlowBackground.sfkFlowCardBodyStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:56 | SFKAuraLayer.sfkFlowCardBodyStyle()
@@ -1038,6 +1014,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypograp
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | AppFooterView.sfkFlowChipStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | BarcodeScannerScreen.sfkFlowChipStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | BarcodeScannerView.sfkFlowChipStyle()
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | SFKAmountInput.TextField.sfkFlowChipStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | SFKAppPromotionCard.sfkFlowChipStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | SFKAuraGlowBackground.sfkFlowChipStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:62 | SFKAuraLayer.sfkFlowChipStyle()
@@ -1069,6 +1046,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypograp
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | AppFooterView.sfkFlowQuestionStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | BarcodeScannerScreen.sfkFlowQuestionStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | BarcodeScannerView.sfkFlowQuestionStyle()
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | SFKAmountInput.TextField.sfkFlowQuestionStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | SFKAppPromotionCard.sfkFlowQuestionStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | SFKAuraGlowBackground.sfkFlowQuestionStyle()
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/Onboarding/SFKTypography.swift:68 | SFKAuraLayer.sfkFlowQuestionStyle()
@@ -1240,6 +1218,7 @@ SwapFoundationKit | property | Sources/SwapFoundationKit/UI/SFKTheme.swift:169 |
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | AppFooterView.sfkTheme(_:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | BarcodeScannerScreen.sfkTheme(_:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | BarcodeScannerView.sfkTheme(_:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | SFKAmountInput.TextField.sfkTheme(_:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | SFKAppPromotionCard.sfkTheme(_:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | SFKAuraGlowBackground.sfkTheme(_:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SFKTheme.swift:177 | SFKAuraLayer.sfkTheme(_:)
@@ -1306,6 +1285,7 @@ SwapFoundationKit | enum.case | Sources/SwapFoundationKit/UI/SwiftUIExtensions/G
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | AppFooterView.sfkGlass(material:tint:isInteractive:shape:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | BarcodeScannerScreen.sfkGlass(material:tint:isInteractive:shape:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | BarcodeScannerView.sfkGlass(material:tint:isInteractive:shape:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | SFKAmountInput.TextField.sfkGlass(material:tint:isInteractive:shape:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | SFKAppPromotionCard.sfkGlass(material:tint:isInteractive:shape:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | SFKAuraGlowBackground.sfkGlass(material:tint:isInteractive:shape:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/GlassButtonModifier.swift:78 | SFKAuraLayer.sfkGlass(material:tint:isInteractive:shape:)
@@ -1337,6 +1317,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/Glas
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | AppFooterView.sfkSoftScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | BarcodeScannerScreen.sfkSoftScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | BarcodeScannerView.sfkSoftScrollEdgeEffect(for:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | SFKAmountInput.TextField.sfkSoftScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | SFKAppPromotionCard.sfkSoftScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | SFKAuraGlowBackground.sfkSoftScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:9 | SFKAuraLayer.sfkSoftScrollEdgeEffect(for:)
@@ -1368,6 +1349,7 @@ SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/Scro
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | AppFooterView.sfkHiddenScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | BarcodeScannerScreen.sfkHiddenScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | BarcodeScannerView.sfkHiddenScrollEdgeEffect(for:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | SFKAmountInput.TextField.sfkHiddenScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | SFKAppPromotionCard.sfkHiddenScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | SFKAuraGlowBackground.sfkHiddenScrollEdgeEffect(for:)
 SwapFoundationKit | method | Sources/SwapFoundationKit/UI/SwiftUIExtensions/ScrollEdgeEffect+SFK.swift:21 | SFKAuraLayer.sfkHiddenScrollEdgeEffect(for:)

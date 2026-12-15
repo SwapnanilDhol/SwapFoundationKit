@@ -75,6 +75,7 @@ use `.sfkInput(.email)`, `.sfkFocused(_:)`, `.sfkStatus(_:)`,
 | `SFKNumberPadButton` | View | Single glass keypad key with the shared haptic and system-sound feedback |
 | `SFKNumberPadInput` | enum | Keypad key identity (`.one`...`.nine`, `.period`, `.zero`, `.backspace`) |
 | `SFKAmountInput` | struct | Amount-string value type applying the shared digit/decimal-separator/backspace editing rules |
+| `SFKAmountInput.TextField` | View | Decimal-pad amount field that shows thousands separators as each key is pressed; takes `isFocused:` instead of `.focused(_:)` |
 
 ### Settings
 | Type | Kind | Description |
@@ -275,6 +276,17 @@ func applyNumberPadInput(_ input: SFKNumberPadInput) {
     amountValueString = amount.text
 }
 
+// Amount text field with live thousands separators ("1 000 000" in Czech).
+// UIKit-backed, so focus goes through `isFocused` rather than `.focused(_:)`.
+SFKAmountInput.TextField(
+    "0",
+    text: $viewModel.amountText,
+    isFocused: $isAmountFocused,
+    locale: .current,
+    font: .roundedSystemFont(ofSize: 48, weight: .bold)
+)
+// Before parsing: SFKAmountInput.ungrouped(viewModel.amountText, locale: .current)
+
 // Settings
 SFKSettingsScreen(navigationTitle: "Settings") {
     SFKSettingsSection("Preferences") {
@@ -373,7 +385,7 @@ UIApplication.shared.requestReview(reason: "transactionSaved")
 - `ColorPicker/` — SFKColorPickerSheet and its binding-backed Configuration
 - `Settings/` — typed screen/section/row/toggle/picker views
 - `Chips/` — Primary and secondary action chips
-- `NumberPad/` — SFKNumberPad, SFKNumberPadButton, SFKNumberPadInput, and SFKAmountInput
+- `NumberPad/` — SFKNumberPad, SFKNumberPadButton, SFKNumberPadInput, SFKAmountInput, and SFKAmountInput.TextField
 - `Onboarding/` — Selectable chips, flow layout, progress, typography, and cards
 - `ItemPicker/` — typed view/configuration and item/action models
 - `Effects/` — Aura layer, glow background, top aura

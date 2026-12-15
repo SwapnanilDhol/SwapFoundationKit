@@ -22,11 +22,10 @@ import Foundation
 /// pass in the decimal separator they already compute (typically from their
 /// own `NumberFormatter`), so this type never has to choose a locale.
 ///
-/// For a system `TextField`, ``grouped(_:locale:)`` adds the locale's
-/// thousands separators while the amount is typed (the
-/// `sfkGroupsAmountText(_:locale:)` view modifier applies it), and
-/// ``ungrouped(_:locale:)`` takes them out again before parsing. Both take
-/// the locale from the caller.
+/// For a typed amount, ``SFKAmountInput/TextField`` shows the locale's
+/// thousands separators as each key is pressed, using
+/// ``grouped(_:locale:)``; ``ungrouped(_:locale:)`` takes them out again
+/// before parsing. Both take the locale from the caller.
 ///
 /// ## Usage
 /// ```swift
@@ -122,15 +121,14 @@ public extension SFKAmountInput {
     ///
     /// Run ``ungrouped(_:locale:)`` on the text before parsing it.
     ///
-    /// For a `TextField`, apply it with `sfkGroupsAmountText(_:locale:)`
-    /// rather than in the bound property's `didSet`: a `TextField` doesn't
-    /// redraw a value changed while it is writing its own edit, so the
-    /// separators would only appear after the field is rebuilt.
+    /// For an amount being typed, use ``SFKAmountInput/TextField``, which
+    /// applies this on every key press. Regrouping a SwiftUI `TextField`'s
+    /// text from `onChange` can drop a digit typed before the regrouped
+    /// text is written back, and regrouping in the bound property's `didSet`
+    /// doesn't redraw the field.
     ///
     /// ```swift
-    /// TextField("0", text: $viewModel.amountText)
-    ///     .keyboardType(.decimalPad)
-    ///     .sfkGroupsAmountText($viewModel.amountText)
+    /// Text(SFKAmountInput.grouped(viewModel.amountValueString, locale: .current))
     /// ```
     static func grouped(_ text: String, locale: Locale) -> String {
         let formatter = amountGroupingFormatter(locale: locale)
@@ -172,6 +170,81 @@ public extension SFKAmountInput {
             result = result.replacingOccurrences(of: groupingSeparator, with: "")
         }
         return String(result.filter { !spaceSeparators.contains($0) })
+    }
+}
+
+// MARK: - Text field edits
+
+extension SFKAmountInput {
+    /// Text and cursor after one edit to a grouped amount field.
+    struct FieldEdit: Equatable {
+        /// The regrouped text the field shows.
+        let text: String
+        /// Cursor position as a UTF-16 offset into `text`.
+        let cursor: Int
+    }
+
+    /// Applies one text-field edit (typing, pasting or deleting `range`) to
+    /// grouped amount text and regroups the result for `locale`.
+    ///
+    /// The cursor stays after the same digit it followed before regrouping.
+    /// Deleting nothing but a thousands separator also deletes the digit in
+    /// front of it, since the separator would otherwise come straight back.
+    static func fieldEdit(
+        _ text: String,
+        replacing range: NSRange,
+        with replacement: String,
+        locale: Locale
+    ) -> FieldEdit {
+        let original = text as NSString
+        guard range.location != NSNotFound, NSMaxRange(range) <= original.length else {
+            return FieldEdit(text: text, cursor: original.length)
+        }
+
+        let separators = groupingCharacters(locale: locale)
+        var editRange = range
+        if replacement.isEmpty, range.length > 0, range.location > 0,
+           original.substring(with: range).allSatisfy(separators.contains) {
+            let previous = original.rangeOfComposedCharacterSequence(at: range.location - 1)
+            editRange = NSRange(location: previous.location, length: NSMaxRange(range) - previous.location)
+        }
+
+        let edited = original.replacingCharacters(in: editRange, with: replacement) as NSString
+        let cursor = editRange.location + (replacement as NSString).length
+        let digitsBeforeCursor = edited.substring(to: cursor).filter { !separators.contains($0) }.count
+        let regrouped = grouped(edited as String, locale: locale)
+
+        return FieldEdit(
+            text: regrouped,
+            cursor: utf16Offset(in: regrouped, afterCharacters: digitsBeforeCursor, skipping: separators)
+        )
+    }
+
+    /// Characters ``ungrouped(_:locale:)`` removes: the locale's thousands
+    /// separator and spaces.
+    static func groupingCharacters(locale: Locale) -> Set<Character> {
+        var characters = spaceSeparators
+        if let separator = amountGroupingFormatter(locale: locale).groupingSeparator {
+            characters.formUnion(separator)
+        }
+        return characters
+    }
+
+    private static func utf16Offset(
+        in text: String,
+        afterCharacters count: Int,
+        skipping separators: Set<Character>
+    ) -> Int {
+        guard count > 0 else { return 0 }
+        var seen = 0
+        var offset = 0
+        for character in text {
+            offset += character.utf16.count
+            guard !separators.contains(character) else { continue }
+            seen += 1
+            if seen == count { return offset }
+        }
+        return offset
     }
 }
 

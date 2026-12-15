@@ -199,3 +199,80 @@ struct SFKAmountInputGroupingTests {
         }
     }
 }
+
+@Suite("SFKAmountInput text field edits")
+struct SFKAmountInputFieldEditTests {
+    private let czech = Locale(identifier: "cs_CZ")
+    private let usEnglish = Locale(identifier: "en_US")
+    private let indianEnglish = Locale(identifier: "en_IN")
+
+    private func edit(
+        _ text: String,
+        _ location: Int,
+        _ length: Int,
+        _ replacement: String,
+        _ locale: Locale
+    ) -> SFKAmountInput.FieldEdit {
+        SFKAmountInput.fieldEdit(
+            text,
+            replacing: NSRange(location: location, length: length),
+            with: replacement,
+            locale: locale
+        )
+    }
+
+    @Test("Typing each digit of 1000000 regroups as it goes")
+    func typingRegroupsEachKey() {
+        var text = ""
+        for digit in "1000000" {
+            let result = edit(text, (text as NSString).length, 0, String(digit), czech)
+            #expect(result.cursor == (result.text as NSString).length)
+            text = result.text
+        }
+        #expect(text == "1\u{00A0}000\u{00A0}000")
+    }
+
+    @Test("The decimal part is typed after the grouped whole number")
+    func decimalPartIsKept() {
+        let comma = edit("25\u{00A0}000", 6, 0, ",", czech)
+        #expect(comma.text == "25\u{00A0}000,")
+        let five = edit(comma.text, comma.cursor, 0, "5", czech)
+        #expect(five == SFKAmountInput.FieldEdit(text: "25\u{00A0}000,5", cursor: 8))
+    }
+
+    @Test("A digit typed in the middle keeps the cursor after it")
+    func middleInsertKeepsCursor() {
+        // "1|,000" + "5" -> "15,000" with the cursor after the 5.
+        #expect(edit("1,000", 1, 0, "5", usEnglish) == SFKAmountInput.FieldEdit(text: "15,000", cursor: 2))
+        // "12,3|45" + "9" -> "123,945" with the cursor after the 9.
+        #expect(edit("12,345", 4, 0, "9", usEnglish) == SFKAmountInput.FieldEdit(text: "123,945", cursor: 5))
+    }
+
+    @Test("Backspace removes a digit and regroups")
+    func backspaceRegroups() {
+        #expect(edit("1,000", 4, 1, "", usEnglish) == SFKAmountInput.FieldEdit(text: "100", cursor: 3))
+        #expect(edit("10,000", 1, 1, "", usEnglish) == SFKAmountInput.FieldEdit(text: "1,000", cursor: 1))
+    }
+
+    @Test("Backspace over a separator removes the digit in front of it")
+    func backspaceOverSeparatorRemovesDigit() {
+        #expect(edit("12,345", 2, 1, "", usEnglish) == SFKAmountInput.FieldEdit(text: "1,345", cursor: 1))
+        #expect(edit("12\u{00A0}345", 2, 1, "", czech) == SFKAmountInput.FieldEdit(text: "1\u{00A0}345", cursor: 1))
+    }
+
+    @Test("Pasting a whole amount groups it in the locale's sizes")
+    func pasteIsGrouped() {
+        #expect(edit("", 0, 0, "1000000", indianEnglish) == SFKAmountInput.FieldEdit(text: "10,00,000", cursor: 9))
+    }
+
+    @Test("Replacing a selection regroups the result")
+    func selectionReplacement() {
+        // Select "000" in "1,000" and type "5" -> "15".
+        #expect(edit("1,000", 2, 3, "5", usEnglish) == SFKAmountInput.FieldEdit(text: "15", cursor: 2))
+    }
+
+    @Test("An out-of-range edit leaves the text alone")
+    func outOfRangeEditIsIgnored() {
+        #expect(edit("100", 5, 1, "1", usEnglish) == SFKAmountInput.FieldEdit(text: "100", cursor: 3))
+    }
+}

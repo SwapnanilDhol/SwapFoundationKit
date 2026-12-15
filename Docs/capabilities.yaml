@@ -275,12 +275,12 @@ domains:
       - SFKAmountInput
       - SFKAmountInput.grouped(_:locale:)
       - SFKAmountInput.ungrouped(_:locale:)
-      - View.sfkGroupsAmountText(_:locale:)
+      - SFKAmountInput.TextField
     migration_notes:
       - "SFKAmountInput takes the decimal separator as a parameter to `apply(_:decimalSeparator:)` rather than deriving one; pass whatever separator the host already computes (Locale or an injected NumberFormatter), including in tests."
       - "`maxIntegerDigits` is nil (unlimited) by default; pass the host's existing cap (if any) explicitly since hosts have historically disagreed on this."
       - "Parsing the amount string to a Double, validation messages, and any general-purpose sanitizer for externally-set text (e.g. seeding from a saved record) stay in the host; only the keypad's own editing rules moved here."
-      - "For live thousands separators in a TextField, add `.sfkGroupsAmountText($text)` to the field (not a `didSet` on the bound property: the field won't redraw a value changed while it is writing), and run `SFKAmountInput.ungrouped(_:locale:)` on the text before the host's own parse. For a keypad, keep the raw string and show `SFKAmountInput.grouped(_:locale:)` of it."
+      - "For live thousands separators while an amount is typed, use `SFKAmountInput.TextField` (it regroups inside the keystroke, so no digit is dropped; regrouping a SwiftUI `TextField` from `onChange` can lose fast keystrokes, and a `didSet` doesn't redraw the field). It is UIKit-backed: pass `isFocused:` instead of `.focused(_:)`. Run `SFKAmountInput.ungrouped(_:locale:)` on the text before the host's own parse. For a keypad, keep the raw string and show `SFKAmountInput.grouped(_:locale:)` of it."
     docs:
       - Sources/SwapFoundationKit/UI/README.md
     examples:
