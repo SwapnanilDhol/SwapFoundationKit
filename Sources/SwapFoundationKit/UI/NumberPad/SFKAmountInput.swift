@@ -22,6 +22,11 @@ import Foundation
 /// pass in the decimal separator they already compute (typically from their
 /// own `NumberFormatter`), so this type never has to choose a locale.
 ///
+/// For a system `TextField`, ``grouped(_:locale:)`` adds the locale's
+/// thousands separators while the amount is typed, and
+/// ``ungrouped(_:locale:)`` takes them out again before parsing. Both take
+/// the locale from the caller.
+///
 /// ## Usage
 /// ```swift
 /// @Published var amountValueString: String = ""
@@ -95,4 +100,95 @@ public struct SFKAmountInput: Equatable, Sendable {
         if let maxIntegerDigits, text.count >= maxIntegerDigits { return }
         text += digit
     }
+}
+
+// MARK: - Thousands separators
+
+public extension SFKAmountInput {
+    /// Returns `text` with `locale`'s thousands separators in its whole-number
+    /// part, for showing an amount in a text field while it is being typed.
+    ///
+    /// `"1000000"` becomes `"1 000 000"` in Czech, `"1,000,000"` in US English
+    /// and `"10,00,000"` in Indian English, using the same `NumberFormatter`
+    /// rules as `Double.clean`. Separators already in `text` are
+    /// recomputed, so the result stays right after a digit is added or
+    /// deleted, and calling this twice gives the same string.
+    ///
+    /// The fraction part is kept exactly as typed, so `"1000,"` stays
+    /// mid-entry as `"1 000,"`. Text that isn't a plain amount in `locale`'s
+    /// format (letters, a second decimal separator, a missing whole-number
+    /// part, or a locale whose digits aren't 0–9) comes back unchanged.
+    ///
+    /// Run ``ungrouped(_:locale:)`` on the text before parsing it.
+    ///
+    /// ```swift
+    /// @Published var amountText = "" {
+    ///     didSet {
+    ///         let grouped = SFKAmountInput.grouped(amountText, locale: .current)
+    ///         if grouped != amountText { amountText = grouped }
+    ///     }
+    /// }
+    /// ```
+    static func grouped(_ text: String, locale: Locale) -> String {
+        let formatter = amountGroupingFormatter(locale: locale)
+        let decimalSeparator = formatter.decimalSeparator.flatMap { $0.isEmpty ? nil : $0 } ?? "."
+        let parts = ungrouped(text, locale: locale).components(separatedBy: decimalSeparator)
+
+        guard
+            parts.count <= 2,
+            let integerPart = parts.first,
+            !integerPart.isEmpty,
+            integerPart.count <= maxGroupableIntegerDigits,
+            parts.allSatisfy({ $0.allSatisfy(isASCIIDigit) }),
+            let integerValue = Decimal(string: integerPart),
+            let groupedInteger = formatter.string(from: integerValue as NSDecimalNumber)
+        else {
+            return text
+        }
+
+        let groupingSeparator = formatter.groupingSeparator ?? ""
+        let usesLatinDigits = groupedInteger.allSatisfy {
+            isASCIIDigit($0) || groupingSeparator.contains($0)
+        }
+        guard usesLatinDigits else { return text }
+
+        return parts.count == 2
+            ? groupedInteger + decimalSeparator + parts[1]
+            : groupedInteger
+    }
+
+    /// Returns `text` without `locale`'s thousands separators or any spaces,
+    /// so it can be parsed by a `NumberFormatter` or `Double(_:)`.
+    ///
+    /// `"1 000 000,5"` becomes `"1000000,5"` in Czech. The decimal separator is
+    /// left alone.
+    static func ungrouped(_ text: String, locale: Locale) -> String {
+        var result = text
+        if let groupingSeparator = amountGroupingFormatter(locale: locale).groupingSeparator,
+           !groupingSeparator.isEmpty {
+            result = result.replacingOccurrences(of: groupingSeparator, with: "")
+        }
+        return String(result.filter { !spaceSeparators.contains($0) })
+    }
+}
+
+/// Longer whole-number parts are left alone: `Decimal(string:)` rounds past
+/// 38 significant digits, which would change what was typed.
+private let maxGroupableIntegerDigits = 30
+
+/// Spaces locales use as thousands separators: plain, no-break (`cs_CZ`)
+/// and narrow no-break (`fr_FR`).
+private let spaceSeparators: Set<Character> = [" ", "\u{00A0}", "\u{202F}"]
+
+private func isASCIIDigit(_ character: Character) -> Bool {
+    character.isASCII && character.isWholeNumber
+}
+
+private func amountGroupingFormatter(locale: Locale) -> NumberFormatter {
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .decimal
+    formatter.locale = locale
+    formatter.usesGroupingSeparator = true
+    formatter.maximumFractionDigits = 0
+    return formatter
 }

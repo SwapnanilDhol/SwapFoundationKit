@@ -12,7 +12,7 @@
 # Per-target totals (declarations = all public, located symbols;
 # types = top-level class/struct/enum/protocol/typealias only):
 #   target                             declarations    types
-#   SwapFoundationKit                          1504      115
+#   SwapFoundationKit                          1506      115
 #   SwapFoundationKitNetworking                 135       16
 #   SwapFoundationKitAuthentication             201       34
 #   SwapFoundationKitSync                       110       18
@@ -26,7 +26,7 @@
 #
 # SwapFoundationKit — per-domain breakdown (public declarations / top-level public types):
 #   domain               declarations    types
-#   UI                            953       67
+#   UI                            955       67
 #   Extensions                    210        3
 #   Services                      209       33
 #   Protocols                      58        4
@@ -39,7 +39,7 @@
 #   enum.case               134
 #   init                    111
 #   struct                   68
-#   type.method              54
+#   type.method              56
 #   enum                     41
 #   type.property            35
 #   class                    21
@@ -807,12 +807,14 @@ SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPicker
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:210 | SFKItemPickerView.init(pageTitle:sections:selection:configuration:onSelect:)
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:236 | SFKItemPickerView.init(pageTitle:sections:selections:configuration:onSelect:)
 SwapFoundationKit | property | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:261 | SFKItemPickerView.body
-SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:35 | SFKAmountInput
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:37 | SFKAmountInput.text
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:42 | SFKAmountInput.maxIntegerDigits
-SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:44 | SFKAmountInput.init(text:maxIntegerDigits:)
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:50 | SFKAmountInput.isEmpty
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:65 | SFKAmountInput.apply(_:decimalSeparator:)
+SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:40 | SFKAmountInput
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:42 | SFKAmountInput.text
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:47 | SFKAmountInput.maxIntegerDigits
+SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:49 | SFKAmountInput.init(text:maxIntegerDigits:)
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:55 | SFKAmountInput.isEmpty
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:70 | SFKAmountInput.apply(_:decimalSeparator:)
+SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:132 | SFKAmountInput.grouped(_:locale:)
+SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:165 | SFKAmountInput.ungrouped(_:locale:)
 SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:27 | SFKNumberPad
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:35 | SFKNumberPad.init(action:)
 SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:39 | SFKNumberPad.body
@@ -1839,7 +1841,7 @@ SwapFoundationKitCurrency | method | Sources/SwapFoundationKitCurrency/Currency/
 SwapFoundationKitCurrency | method | Sources/SwapFoundationKitCurrency/Currency/ExchangeRateManager.swift:87 | ExchangeRateManager.fetchAndCacheExchangeRates()
 SwapFoundationKitCurrency | method | Sources/SwapFoundationKitCurrency/Currency/ExchangeRateManager.swift:100 | ExchangeRateManager.convert(value:fromCurrency:toCurrency:)
 SwapFoundationKitCurrency | method | Sources/SwapFoundationKitCurrency/Currency/ExchangeRateManager.swift:111 | ExchangeRateManager.convertToBaseCurrency(amount:from:)
-SwapFoundationKitCurrency | method | Sources/SwapFoundationKitCurrency/Currency/ExchangeRateManager.swift:192 | ExchangeRateManager.parser(_:didStartElement:namespaceURI:qualifiedName:attributes:)
+SwapFoundationKitCurrency | method | Sources/SwapFoundationKitCurrency/Currency/ExchangeRateManager.swift:201 | ExchangeRateManager.parser(_:didStartElement:namespaceURI:qualifiedName:attributes:)
 SwapFoundationKitFirebase | class | Sources/SwapFoundationKitFirebase/SFKFirebaseLogger.swift:21 | SFKFirebaseLogger
 SwapFoundationKitFirebase | init | Sources/SwapFoundationKitFirebase/SFKFirebaseLogger.swift:33 | SFKFirebaseLogger.init(setupHandler:userIdentificationHandler:eventHandler:userPropertyHandler:screenHandler:)
 SwapFoundationKitFirebase | method | Sources/SwapFoundationKitFirebase/SFKFirebaseLogger.swift:47 | SFKFirebaseLogger.setup()

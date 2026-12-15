@@ -261,6 +261,7 @@ domains:
       - Building a currency or amount entry screen with a custom numeric keypad
       - Replacing a bespoke 1-9/period/0/backspace grid
       - Wiring keypad input into an amount string on a ViewModel
+      - Showing thousands separators ("1 000 000") in an amount TextField or keypad display while it is typed
     prefer_when:
       - The keypad's look (3-column grid, glass keys, haptics, system sounds) matches the shared style as-is
       - The amount rules (single decimal separator, 2 fraction-digit cap, leading-zero replacement, period-on-empty seeds "0.") match the host's existing behavior
@@ -272,10 +273,13 @@ domains:
       - SFKNumberPadButton
       - SFKNumberPadInput
       - SFKAmountInput
+      - SFKAmountInput.grouped(_:locale:)
+      - SFKAmountInput.ungrouped(_:locale:)
     migration_notes:
       - "SFKAmountInput takes the decimal separator as a parameter to `apply(_:decimalSeparator:)` rather than deriving one; pass whatever separator the host already computes (Locale or an injected NumberFormatter), including in tests."
       - "`maxIntegerDigits` is nil (unlimited) by default; pass the host's existing cap (if any) explicitly since hosts have historically disagreed on this."
       - "Parsing the amount string to a Double, validation messages, and any general-purpose sanitizer for externally-set text (e.g. seeding from a saved record) stay in the host; only the keypad's own editing rules moved here."
+      - "For live thousands separators, regroup the bound string with `SFKAmountInput.grouped(_:locale:)` in the property's `didSet`, and run `ungrouped(_:locale:)` on it before the host's own parse. For a keypad, keep the raw string and group only the displayed text."
     docs:
       - Sources/SwapFoundationKit/UI/README.md
     examples:
@@ -287,6 +291,9 @@ domains:
       - amount entry
       - currency keypad
       - applyNumberPadInput
+      - thousands separator
+      - grouping separator
+      - 1000000 hard to read
 
   - id: empty_state
     priority: 3

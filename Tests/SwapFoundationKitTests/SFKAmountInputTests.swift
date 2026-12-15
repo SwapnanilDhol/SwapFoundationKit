@@ -110,3 +110,92 @@ struct SFKAmountInputTests {
         #expect(!SFKNumberPadInput.isValidInput("12,45"))
     }
 }
+
+@Suite("SFKAmountInput thousands separators")
+struct SFKAmountInputGroupingTests {
+    private let czech = Locale(identifier: "cs_CZ")
+    private let englishCzechia = Locale(identifier: "en_CZ")
+    private let usEnglish = Locale(identifier: "en_US")
+    private let indianEnglish = Locale(identifier: "en_IN")
+    private let german = Locale(identifier: "de_DE")
+
+    @Test("Czech groups with no-break spaces")
+    func czechGroupsWithSpaces() {
+        #expect(SFKAmountInput.grouped("1000000", locale: czech) == "1\u{00A0}000\u{00A0}000")
+        #expect(SFKAmountInput.grouped("1000000", locale: englishCzechia) == "1\u{00A0}000\u{00A0}000")
+    }
+
+    @Test("US English, Indian English and German use their own separators and group sizes")
+    func otherLocalesUseTheirOwnSeparators() {
+        #expect(SFKAmountInput.grouped("1000000", locale: usEnglish) == "1,000,000")
+        #expect(SFKAmountInput.grouped("1000000", locale: indianEnglish) == "10,00,000")
+        #expect(SFKAmountInput.grouped("1000000", locale: german) == "1.000.000")
+    }
+
+    @Test("Short amounts and the empty string are unchanged")
+    func shortAmountsAreUnchanged() {
+        #expect(SFKAmountInput.grouped("", locale: usEnglish) == "")
+        #expect(SFKAmountInput.grouped("0", locale: usEnglish) == "0")
+        #expect(SFKAmountInput.grouped("999", locale: usEnglish) == "999")
+    }
+
+    @Test("Typing or deleting a digit regroups the whole number")
+    func typingRegroups() {
+        #expect(SFKAmountInput.grouped("1,0000", locale: usEnglish) == "10,000")
+        #expect(SFKAmountInput.grouped("10,00", locale: usEnglish) == "1,000")
+        #expect(SFKAmountInput.grouped("1\u{00A0}0000", locale: czech) == "10\u{00A0}000")
+    }
+
+    @Test("The fraction part is kept as typed, including a trailing separator")
+    func fractionIsKeptAsTyped() {
+        #expect(SFKAmountInput.grouped("1000.", locale: usEnglish) == "1,000.")
+        #expect(SFKAmountInput.grouped("1000.50", locale: usEnglish) == "1,000.50")
+        #expect(SFKAmountInput.grouped("1000000,5", locale: czech) == "1\u{00A0}000\u{00A0}000,5")
+        #expect(SFKAmountInput.grouped("1000,05", locale: german) == "1.000,05")
+    }
+
+    @Test("Grouping twice gives the same string")
+    func groupingIsIdempotent() {
+        for text in ["1234567.8", "12", "0.", "100000"] {
+            let once = SFKAmountInput.grouped(text, locale: usEnglish)
+            #expect(SFKAmountInput.grouped(once, locale: usEnglish) == once)
+        }
+    }
+
+    @Test("Text that isn't a plain amount is unchanged")
+    func nonAmountsAreUnchanged() {
+        #expect(SFKAmountInput.grouped("abc", locale: usEnglish) == "abc")
+        #expect(SFKAmountInput.grouped("1.2.3", locale: usEnglish) == "1.2.3")
+        #expect(SFKAmountInput.grouped(".5", locale: usEnglish) == ".5")
+        #expect(SFKAmountInput.grouped("1000.5a", locale: usEnglish) == "1000.5a")
+        #expect(SFKAmountInput.grouped(String(repeating: "9", count: 31), locale: usEnglish)
+            == String(repeating: "9", count: 31))
+    }
+
+    @Test("A locale with non-Latin digits leaves typed Latin digits alone")
+    func nonLatinDigitLocalesAreUnchanged() {
+        let arabic = Locale(identifier: "ar_SA")
+        #expect(SFKAmountInput.grouped("1000000", locale: arabic) == "1000000")
+    }
+
+    @Test("Ungrouping removes separators and spaces but keeps the decimal separator")
+    func ungroupingRemovesSeparators() {
+        #expect(SFKAmountInput.ungrouped("1,000,000.5", locale: usEnglish) == "1000000.5")
+        #expect(SFKAmountInput.ungrouped("10,00,000", locale: indianEnglish) == "1000000")
+        #expect(SFKAmountInput.ungrouped("1.000.000,5", locale: german) == "1000000,5")
+        #expect(SFKAmountInput.ungrouped("1\u{00A0}000\u{202F}000 ,5", locale: czech) == "1000000,5")
+    }
+
+    @Test("Grouped text parses back to the same number")
+    func groupedTextRoundTrips() {
+        for locale in [czech, englishCzechia, usEnglish, indianEnglish, german] {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .decimal
+            formatter.locale = locale
+            let decimalSeparator = formatter.decimalSeparator ?? "."
+            let grouped = SFKAmountInput.grouped("1234567\(decimalSeparator)89", locale: locale)
+            let parsed = formatter.number(from: SFKAmountInput.ungrouped(grouped, locale: locale))
+            #expect(parsed?.doubleValue == 1_234_567.89, "\(locale.identifier): \(grouped)")
+        }
+    }
+}
