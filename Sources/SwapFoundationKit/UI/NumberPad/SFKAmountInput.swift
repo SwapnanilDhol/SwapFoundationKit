@@ -23,7 +23,8 @@ import Foundation
 /// own `NumberFormatter`), so this type never has to choose a locale.
 ///
 /// For a system `TextField`, ``grouped(_:locale:)`` adds the locale's
-/// thousands separators while the amount is typed, and
+/// thousands separators while the amount is typed (the
+/// `sfkGroupsAmountText(_:locale:)` view modifier applies it), and
 /// ``ungrouped(_:locale:)`` takes them out again before parsing. Both take
 /// the locale from the caller.
 ///
@@ -121,13 +122,15 @@ public extension SFKAmountInput {
     ///
     /// Run ``ungrouped(_:locale:)`` on the text before parsing it.
     ///
+    /// For a `TextField`, apply it with `sfkGroupsAmountText(_:locale:)`
+    /// rather than in the bound property's `didSet`: a `TextField` doesn't
+    /// redraw a value changed while it is writing its own edit, so the
+    /// separators would only appear after the field is rebuilt.
+    ///
     /// ```swift
-    /// @Published var amountText = "" {
-    ///     didSet {
-    ///         let grouped = SFKAmountInput.grouped(amountText, locale: .current)
-    ///         if grouped != amountText { amountText = grouped }
-    ///     }
-    /// }
+    /// TextField("0", text: $viewModel.amountText)
+    ///     .keyboardType(.decimalPad)
+    ///     .sfkGroupsAmountText($viewModel.amountText)
     /// ```
     static func grouped(_ text: String, locale: Locale) -> String {
         let formatter = amountGroupingFormatter(locale: locale)

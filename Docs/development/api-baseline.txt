@@ -12,7 +12,7 @@
 # Per-target totals (declarations = all public, located symbols;
 # types = top-level class/struct/enum/protocol/typealias only):
 #   target                             declarations    types
-#   SwapFoundationKit                          1506      115
+#   SwapFoundationKit                          1537      115
 #   SwapFoundationKitNetworking                 135       16
 #   SwapFoundationKitAuthentication             201       34
 #   SwapFoundationKitSync                       110       18
@@ -26,7 +26,7 @@
 #
 # SwapFoundationKit — per-domain breakdown (public declarations / top-level public types):
 #   domain               declarations    types
-#   UI                            955       67
+#   UI                            986       67
 #   Extensions                    210        3
 #   Services                      209       33
 #   Protocols                      58        4
@@ -34,7 +34,7 @@
 #   Utilities                      36        6
 #
 # SwapFoundationKit — declarations by kind:
-#   method                  566
+#   method                  597
 #   property                453
 #   enum.case               134
 #   init                    111
@@ -807,14 +807,45 @@ SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPicker
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:210 | SFKItemPickerView.init(pageTitle:sections:selection:configuration:onSelect:)
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:236 | SFKItemPickerView.init(pageTitle:sections:selections:configuration:onSelect:)
 SwapFoundationKit | property | Sources/SwapFoundationKit/UI/ItemPicker/SFKItemPickerView.swift:261 | SFKItemPickerView.body
-SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:40 | SFKAmountInput
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:42 | SFKAmountInput.text
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:47 | SFKAmountInput.maxIntegerDigits
-SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:49 | SFKAmountInput.init(text:maxIntegerDigits:)
-SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:55 | SFKAmountInput.isEmpty
-SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:70 | SFKAmountInput.apply(_:decimalSeparator:)
-SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:132 | SFKAmountInput.grouped(_:locale:)
-SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:165 | SFKAmountInput.ungrouped(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | AppFooterView.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | BarcodeScannerScreen.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | BarcodeScannerView.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKAppPromotionCard.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKAuraGlowBackground.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKAuraLayer.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKBadge.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKButton.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKCard.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKChip.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKColorPickerSheet.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKCompactButton.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKEmptyStateView.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKItemPickerView.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKMenuChip.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKNumberPad.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKNumberPadButton.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKPhotoPicker.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKProBannerView.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKRemoteBannerCard.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSegmentedProgress.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSelectableChip.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsBindingRow.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsPicker.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsRow.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsScreen.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsSection.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKSettingsToggle.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | SFKTextField.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | TopAuraBackground.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput+TextField.swift:30 | View.sfkGroupsAmountText(_:locale:)
+SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:41 | SFKAmountInput
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:43 | SFKAmountInput.text
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:48 | SFKAmountInput.maxIntegerDigits
+SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:50 | SFKAmountInput.init(text:maxIntegerDigits:)
+SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:56 | SFKAmountInput.isEmpty
+SwapFoundationKit | method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:71 | SFKAmountInput.apply(_:decimalSeparator:)
+SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:135 | SFKAmountInput.grouped(_:locale:)
+SwapFoundationKit | type.method | Sources/SwapFoundationKit/UI/NumberPad/SFKAmountInput.swift:168 | SFKAmountInput.ungrouped(_:locale:)
 SwapFoundationKit | struct | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:27 | SFKNumberPad
 SwapFoundationKit | init | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:35 | SFKNumberPad.init(action:)
 SwapFoundationKit | property | Sources/SwapFoundationKit/UI/NumberPad/SFKNumberPad.swift:39 | SFKNumberPad.body
