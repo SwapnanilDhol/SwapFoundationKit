@@ -54,7 +54,11 @@ public final class SFKNotificationService {
     /// Asynchronously checks whether notifications are authorized.
     public func hasAuthorization() async -> Bool {
         let status = await checkAuthorizationStatus()
+        #if os(iOS)
         return status == .authorized || status == .provisional || status == .ephemeral
+        #else
+        return status == .authorized || status == .provisional
+        #endif
     }
 
     /// Returns the current notification authorization status.

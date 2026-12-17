@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A 3-column amount-entry keypad (`1`–`9`, `.`, `0`, backspace).
@@ -51,3 +52,4 @@ public struct SFKNumberPad: View {
     SFKNumberPad { _ in }
         .padding()
 }
+#endif

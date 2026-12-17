@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 
 /// A `UIHostingController` subclass that applies `.fontDesign(.rounded)` to its root view.
@@ -64,3 +65,4 @@ open class SFKRoundedHostingController<Content: View>: UIHostingController<AnyVi
         }
     }
 }
+#endif

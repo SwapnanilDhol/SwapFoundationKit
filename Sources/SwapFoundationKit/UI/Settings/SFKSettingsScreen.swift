@@ -3,6 +3,7 @@
 //  SwapFoundationKit
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A typed section in an ``SFKSettingsScreen``.
@@ -124,3 +125,4 @@ public struct _SFKSettingsThemeSurface: View {
             .ignoresSafeArea()
     }
 }
+#endif

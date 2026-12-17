@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 
 /// The Liquid Glass material used by a custom surface.
@@ -106,3 +107,4 @@ public extension View {
     .padding(30)
     .background(LinearGradient(colors: [.orange, .pink, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
 }
+#endif

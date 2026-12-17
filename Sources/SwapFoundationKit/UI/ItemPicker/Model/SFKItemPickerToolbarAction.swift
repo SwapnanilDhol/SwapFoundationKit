@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 public struct SFKItemPickerToolbarAction: Identifiable {
@@ -40,3 +41,4 @@ public struct SFKItemPickerToolbarAction: Identifiable {
         self.action = action
     }
 }
+#endif

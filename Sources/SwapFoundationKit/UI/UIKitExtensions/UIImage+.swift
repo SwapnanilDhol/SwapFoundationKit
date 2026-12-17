@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 import CoreImage
 import UIKit
@@ -95,3 +96,4 @@ public extension UIImage {
         return UIColor(red: red, green: green, blue: blue, alpha: alpha)
     }
 }
+#endif

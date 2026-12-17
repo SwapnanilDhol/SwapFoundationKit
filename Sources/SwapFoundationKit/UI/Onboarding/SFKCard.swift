@@ -5,6 +5,7 @@
 //  Created by Swapnanil Dhol on 4/30/26.
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A generic rounded-rectangle card container with a configurable background,
@@ -161,3 +162,4 @@ public struct SFKCard<Content: View>: View {
     }
     .padding(24)
 }
+#endif

@@ -513,6 +513,7 @@ extension Currency {
 
 // MARK: - SFKPickableItem Conformance
 
+#if canImport(UIKit)
 extension Currency: SFKPickableItem {
     public var pickableItemId: String { rawValue }
 
@@ -526,6 +527,7 @@ extension Currency: SFKPickableItem {
         String(localized: String.LocalizationValue(description.key))
     }
 }
+#endif
 
 // MARK: - Sorting
 

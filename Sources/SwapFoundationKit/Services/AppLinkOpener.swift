@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
  
+#if canImport(UIKit)
 import Foundation
 import CoreLocation
 import UIKit
@@ -165,3 +166,4 @@ public enum AppLinkOpener {
         return urlComponents.url
     }
 }
+#endif

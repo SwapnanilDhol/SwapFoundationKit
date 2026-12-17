@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import UIKit
 import UniformTypeIdentifiers
@@ -71,3 +72,4 @@ extension FileImportService: UIDocumentPickerDelegate {
         delegate?.fileImportDidCancel()
     }
 }
+#endif

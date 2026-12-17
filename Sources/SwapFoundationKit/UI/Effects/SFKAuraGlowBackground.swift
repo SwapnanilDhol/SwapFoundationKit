@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A full-screen atmospheric glow effect that layers a radial gradient
@@ -106,3 +107,4 @@ public struct SFKAuraGlowBackground<Content: View>: View {
             .padding(.top, 120)
     }
 }
+#endif

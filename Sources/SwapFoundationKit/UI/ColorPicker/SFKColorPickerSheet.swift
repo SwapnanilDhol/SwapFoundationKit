@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A reusable hosted color picker sheet with preset swatches, custom color support,
@@ -257,3 +258,4 @@ public struct SFKColorPickerSheet: View {
         .presentationDetents([.medium])
     }
 }
+#endif

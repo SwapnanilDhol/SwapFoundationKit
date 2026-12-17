@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A quiet, dismissible card that introduces another app from the same developer.
@@ -104,4 +105,5 @@ public struct SFKAppPromotionCard: View {
     )
     .padding()
 }
+#endif
 #endif

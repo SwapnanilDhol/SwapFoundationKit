@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 
 /// A typed picker row for the settings result-builder API.
@@ -188,3 +189,4 @@ public struct SFKSettingsBindingRow<Value>: View {
     .environment(\.dynamicTypeSize, .accessibility2)
     .environment(\.colorScheme, .dark)
 }
+#endif

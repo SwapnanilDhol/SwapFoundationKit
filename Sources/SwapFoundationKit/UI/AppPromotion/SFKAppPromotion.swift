@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import StoreKit
 import SwiftUI
 import UIKit
@@ -90,3 +91,4 @@ public enum SFKAppStorePresenter {
         SKOverlay(configuration: configuration).present(in: scene)
     }
 }
+#endif

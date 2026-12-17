@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 
 /// Shared semantic design tokens for SwapFoundationKit controls.
@@ -208,3 +209,4 @@ public extension View {
     .preferredColorScheme(.dark)
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
 }
+#endif

@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 import AudioToolbox
 
@@ -88,3 +89,4 @@ public struct SFKNumberPadButton: View {
     SFKNumberPadButton(number: .one) {}
         .padding()
 }
+#endif

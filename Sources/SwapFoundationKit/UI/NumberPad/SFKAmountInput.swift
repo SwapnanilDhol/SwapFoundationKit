@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// A plain-text amount string plus the exact editing rules a
@@ -268,3 +269,4 @@ private func amountGroupingFormatter(locale: Locale) -> NumberFormatter {
     formatter.maximumFractionDigits = 0
     return formatter
 }
+#endif

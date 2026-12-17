@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 import UIKit
 
@@ -206,3 +207,4 @@ public extension UIStackView {
 private enum AssociatedKeys {
     nonisolated(unsafe) static var layoutConstraintsKey: UInt8 = 0
 }
+#endif

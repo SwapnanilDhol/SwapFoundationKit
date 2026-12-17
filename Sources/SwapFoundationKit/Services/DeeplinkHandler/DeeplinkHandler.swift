@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 import Combine
 import UIKit
@@ -151,3 +152,4 @@ public final class DefaultDeeplinkHandler: NSObject, DeeplinkHandler {
         return DeeplinkEvent(route: nil, url: url, source: source)
     }
 }
+#endif

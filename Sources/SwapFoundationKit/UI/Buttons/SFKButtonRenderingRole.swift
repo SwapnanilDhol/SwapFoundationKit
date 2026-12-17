@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 /// The concrete SwiftUI button style selected for an SFK semantic role.
+#if canImport(UIKit)
 internal enum SFKButtonRenderingRole: Equatable {
     case glassProminent
     case glass
@@ -17,3 +18,4 @@ internal enum SFKButtonRenderingRole: Equatable {
     case bordered
     case plain
 }
+#endif

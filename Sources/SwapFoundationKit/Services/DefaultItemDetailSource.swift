@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// A concrete, reusable implementation of `ItemDetailSource`.
@@ -40,5 +41,4 @@ public struct DefaultItemDetailSource: ItemDetailSource {
         self.text = text
     }
 }
-
-
+#endif

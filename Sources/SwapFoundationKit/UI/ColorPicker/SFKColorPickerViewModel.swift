@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 @MainActor
@@ -51,3 +52,4 @@ final class SFKColorPickerViewModel: ObservableObject {
         !presetColors.contains(selectedColor)
     }
 }
+#endif

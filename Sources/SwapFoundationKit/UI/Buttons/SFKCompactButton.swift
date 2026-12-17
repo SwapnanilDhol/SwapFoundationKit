@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// Semantic meaning for a compact button with platform-independent visuals.
@@ -306,3 +307,4 @@ private struct CompactButtonChromeModifier: ViewModifier {
         .foregroundStyle(.white)
     }
 }
+#endif

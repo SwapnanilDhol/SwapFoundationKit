@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import CoreGraphics
 import UIKit
 
@@ -183,3 +184,4 @@ public extension UIEdgeInsets {
         top + bottom
     }
 }
+#endif

@@ -5,6 +5,7 @@
 //  Created by Swapnanil Dhol on 4/30/26.
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A collection of reusable typography style modifiers backed by ``SFKTheme``
@@ -142,3 +143,4 @@ private struct SFKFlowTypographyModifier: ViewModifier {
     }
     .padding(24)
 }
+#endif

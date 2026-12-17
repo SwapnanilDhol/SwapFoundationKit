@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import UIKit
 
 /// An action displayed by ``AlertPresenter``.
@@ -209,3 +210,4 @@ public enum AlertPresenter {
         )
     }
 }
+#endif

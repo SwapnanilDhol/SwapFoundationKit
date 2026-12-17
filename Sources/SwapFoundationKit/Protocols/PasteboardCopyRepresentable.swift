@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 
 public protocol PasteboardCopyRepresentable {
@@ -5,3 +6,4 @@ public protocol PasteboardCopyRepresentable {
 
     func pasteboardPayload(for option: PasteboardCopyOption) -> PasteboardPayload
 }
+#endif

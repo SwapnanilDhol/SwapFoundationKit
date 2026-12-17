@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A safe-area-aware footer for one or two caller-supplied action views.
@@ -236,3 +237,4 @@ private struct AppFooterPreviewHost<Footer: View>: View {
         }
     ))
 }
+#endif

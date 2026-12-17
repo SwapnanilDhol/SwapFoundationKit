@@ -3,6 +3,7 @@
  * SwapFoundationKit
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 import UIKit
 
@@ -605,3 +606,4 @@ public struct SFKTextField: View {
     }
     .background(Color(.systemGroupedBackground))
 }
+#endif

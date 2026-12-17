@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// Drives the ``SFKEmptyStateView`` `SFKItemPickerView` renders when its
@@ -38,3 +39,4 @@ public struct SFKItemPickerEmptyState {
         self.action = action
     }
 }
+#endif

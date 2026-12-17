@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 import UIKit
 
@@ -36,3 +37,4 @@ internal enum SFKButtonLabelColorResolver {
         return UIColor(color).resolvedColor(with: traits)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import UIKit
 
@@ -36,3 +37,4 @@ public final class PasteboardService: PasteboardWriting {
         UIPasteboard.general.image = image
     }
 }
+#endif

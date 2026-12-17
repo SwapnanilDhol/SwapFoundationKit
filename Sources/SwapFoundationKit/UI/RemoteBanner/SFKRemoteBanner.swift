@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// A banner described by a remote JSON file: a sale, an announcement, a notice.
@@ -353,3 +354,4 @@ extension SFKRemoteBanner.Audience: Decodable {
         )
     }
 }
+#endif

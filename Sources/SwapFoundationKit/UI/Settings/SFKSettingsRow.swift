@@ -5,6 +5,7 @@
 //  Created by Swapnanil Dhol on 4/4/26.
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A simple text view styled by the settings theme for use as trailing row content.
@@ -210,3 +211,4 @@ extension _SFKSettingsRowContent where Trailing == EmptyView {
         SFKSettingsRow("Privacy", subtitle: "Privacy settings and data", systemImage: "lock.circle.fill", tint: .green) {}
     }
 }
+#endif

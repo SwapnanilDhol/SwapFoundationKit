@@ -5,6 +5,7 @@
 //  Created by Swapnanil Dhol on 4/30/26.
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A generic wrapping/flex-flow `Layout` that places subviews left-to-right and wraps
@@ -157,3 +158,4 @@ public struct SFKChipFlowLayout: Layout {
     }
     .padding(24)
 }
+#endif

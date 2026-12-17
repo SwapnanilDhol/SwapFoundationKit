@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A compact segmented step indicator for short, guided flows.
@@ -183,3 +184,4 @@ public struct SFKSegmentedProgress: View {
     }
     .padding(24)
 }
+#endif

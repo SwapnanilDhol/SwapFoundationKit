@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// The semantic role of an ``SFKButton``.
@@ -65,3 +66,4 @@ public enum SFKButtonAlignment: Sendable, Equatable {
         }
     }
 }
+#endif

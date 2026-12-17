@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import Foundation
 import UIKit
 import UniformTypeIdentifiers
@@ -50,3 +51,4 @@ public final class FileExportService {
         export(data: data, filename: filename, from: presentingViewController)
     }
 }
+#endif

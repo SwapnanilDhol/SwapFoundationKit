@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A compact, non-interactive capsule that labels a status, such as "PRO",
@@ -128,3 +129,4 @@ struct SFKBadgeSizeMetrics {
     }
     .padding()
 }
+#endif

@@ -5,6 +5,7 @@
 //  Created by Swapnanil Dhol on 4/13/26.
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A reusable Pro upgrade banner component.
@@ -122,4 +123,5 @@ public struct SFKProBannerView: View {
     }
     .preferredColorScheme(.dark)
 }
+#endif
 #endif

@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 public struct TopAuraBackground: View {
@@ -148,3 +149,4 @@ public struct TopAuraBackground: View {
         .ignoresSafeArea()
     }
 }
+#endif

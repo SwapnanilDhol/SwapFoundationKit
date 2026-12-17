@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A tab-root aura layer that renders a top gradient glow, gated by accessibility reduce-motion.
@@ -58,3 +59,4 @@ public struct SFKAuraLayer: View {
         }
     }
 }
+#endif

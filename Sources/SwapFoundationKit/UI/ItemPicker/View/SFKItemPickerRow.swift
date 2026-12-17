@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 import UIKit
 
@@ -139,3 +140,4 @@ struct SFKItemPickerRow<Item: SFKPickableItem>: View {
         item.pickableItemIconTintColor.map(Color.init) ?? theme.colors.accent
     }
 }
+#endif

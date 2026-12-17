@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// Fetches a remote banner file, keeps the last good copy, and decides which
@@ -147,3 +148,4 @@ public final class SFKRemoteBannerService {
         userDefaults.set(data, forKey: ledgerKey)
     }
 }
+#endif

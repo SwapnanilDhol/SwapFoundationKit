@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// The visual hierarchy of an action chip.
@@ -287,3 +288,4 @@ struct SFKChipSizeMetrics {
     }
     .padding()
 }
+#endif

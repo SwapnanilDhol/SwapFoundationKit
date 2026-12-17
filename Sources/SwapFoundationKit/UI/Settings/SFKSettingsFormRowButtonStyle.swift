@@ -3,6 +3,7 @@
 //  SwapFoundationKit
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// Button style for settings rows inside ``Form``/``List``.
@@ -19,3 +20,4 @@ struct SFKSettingsFormRowButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.55 : 1.0)
     }
 }
+#endif

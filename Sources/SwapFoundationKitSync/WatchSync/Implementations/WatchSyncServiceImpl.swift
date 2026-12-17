@@ -23,6 +23,7 @@ public final class WatchSyncServiceImpl: WatchSyncService {
     private let decoder = JSONDecoder()
     private let encoder = JSONEncoder()
 
+    #if os(iOS)
     /// Creates a live Watch sync service. WatchConnectivity is kept private to
     /// the Sync product; callers depend on the `WatchSyncService` protocol.
     public init(options: WatchSyncOptions = .default) {
@@ -30,6 +31,7 @@ public final class WatchSyncServiceImpl: WatchSyncService {
         self.options = options
         observeInboundPayloads()
     }
+    #endif
 
     internal init(
         connectivityService: WatchConnectivityAdapter,

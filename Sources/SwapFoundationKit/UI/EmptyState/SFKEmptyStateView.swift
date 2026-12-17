@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// Centered empty / error placeholder with optional primary action.
@@ -141,4 +142,5 @@ public struct SFKEmptyStateView: View {
     .padding()
     .background(Color(.systemGroupedBackground))
 }
+#endif
 #endif

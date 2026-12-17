@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 import UIKit
 
@@ -42,3 +43,4 @@ public extension SFKPickableItem {
     var pickableItemIconTintColor: UIColor? { nil }
     var pickableItemTrailingAccessory: SFKPickableItemTrailingAccessory { .none }
 }
+#endif

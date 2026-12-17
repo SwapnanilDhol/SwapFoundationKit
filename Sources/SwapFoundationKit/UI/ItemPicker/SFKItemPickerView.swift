@@ -1,3 +1,4 @@
+#if canImport(UIKit)
 import SwiftUI
 import UIKit
 
@@ -476,3 +477,4 @@ private struct NavigationSubtitleModifier: ViewModifier {
         }
     }
 }
+#endif

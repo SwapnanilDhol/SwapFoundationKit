@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 import VisionKit
 
@@ -102,3 +103,4 @@ public struct BarcodeScannerView: UIViewControllerRepresentable {
         }
     }
 }
+#endif

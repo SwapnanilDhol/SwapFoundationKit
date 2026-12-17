@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A quiet, dismissible card for an ``SFKRemoteBanner``, sized to sit above a list.
@@ -136,4 +137,5 @@ public struct SFKRemoteBannerCard: View {
     return SFKRemoteBannerCard(banner: banner, onAction: {}, onDismiss: {})
         .padding()
 }
+#endif
 #endif

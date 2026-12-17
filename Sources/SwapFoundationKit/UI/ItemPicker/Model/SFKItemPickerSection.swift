@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// A titled group of items rendered as a `Section` inside `SFKItemPickerView`.
@@ -23,3 +24,4 @@ public struct SFKItemPickerSection<Item: SFKPickableItem>: Identifiable {
         self.items = items
     }
 }
+#endif

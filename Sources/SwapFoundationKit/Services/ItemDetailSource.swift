@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 import LinkPresentation
 import UIKit
@@ -109,3 +110,4 @@ public final class ActivityItemDetailSource: NSObject, UIActivityItemSource {
         return metadata
     }
 }
+#endif

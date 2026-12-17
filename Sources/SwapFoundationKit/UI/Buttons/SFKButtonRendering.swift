@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 /// Pure mapping from the public semantic role to its platform rendering.
+#if canImport(UIKit)
 internal enum SFKButtonRendering {
     static func role(
         for style: SFKButtonStyle,
@@ -25,3 +26,4 @@ internal enum SFKButtonRendering {
         }
     }
 }
+#endif

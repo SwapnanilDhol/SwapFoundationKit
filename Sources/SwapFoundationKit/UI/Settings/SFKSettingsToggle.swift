@@ -5,6 +5,7 @@
 //  Created by Swapnanil Dhol on 4/4/26.
 //
 
+#if canImport(UIKit)
 import SwiftUI
 
 /// A settings row component with a SwiftUI Toggle.
@@ -118,3 +119,4 @@ public struct SFKSettingsToggle: View {
         )
     }
 }
+#endif

@@ -9,6 +9,7 @@
  * Refer to the COPYING file of the official project for license.
  *****************************************************************************/
 
+#if canImport(UIKit)
 import Foundation
 
 /// Represents the possible inputs on a number pad for amount entry.
@@ -43,3 +44,4 @@ public enum SFKNumberPadInput: String, CaseIterable, Sendable {
         string.allSatisfy { $0.isNumber || $0 == "." }
     }
 }
+#endif
