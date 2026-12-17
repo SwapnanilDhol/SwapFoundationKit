@@ -48,6 +48,9 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     /// that returned, fetched changes that arrived, or sent changes the server accepted.
     public private(set) var lastSyncedAt: Date?
 
+    /// What the engine has done since `start()`. See `CloudSyncCounters`.
+    public private(set) var counters = CloudSyncCounters()
+
     public init(configuration: CloudSyncConfiguration, store: any CloudSyncStore) {
         self.configuration = configuration
         self.store = store
@@ -122,6 +125,8 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             saved.map { .saveRecord($0.recordID(in: zoneID)) } + deleted.map { .deleteRecord($0.recordID(in: zoneID)) }
         guard changes.isEmpty == false else { return true }
         engine.state.add(pendingRecordZoneChanges: changes)
+        counters.reportedSaves += saved.count
+        counters.reportedDeletes += deleted.count
         return true
     }
 
@@ -135,6 +140,10 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     /// Sends pending changes now instead of waiting for the engine's own schedule.
     public func sendNow() async throws {
         try await engine?.sendChanges()
+    }
+
+    private func noteDroppedSave() {
+        counters.droppedSaves += 1
     }
 
     private func noteSynced() async {
@@ -176,6 +185,9 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     // MARK: - CKSyncEngineDelegate
 
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
+        // An engine that was let go (stopped, or interrupted) can still deliver an event or
+        // two. They describe a conversation that is over and must not change anything.
+        guard syncEngine === engine else { return }
         switch event {
         case .stateUpdate(let update):
             await metadata.saveState(update.stateSerialization)
@@ -214,8 +226,8 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         _ context: CKSyncEngine.SendChangesContext,
         syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
-        // Nothing leaves the device while syncing is on hold.
-        guard hold == nil else { return nil }
+        // Nothing leaves the device while syncing is on hold, or through an engine that was let go.
+        guard hold == nil, syncEngine === engine else { return nil }
         let scope = context.options.scope
         let pending = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
         guard pending.isEmpty == false else { return nil }
@@ -224,11 +236,12 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         let metadata = metadata
         let zoneID = zoneID
         let outbox = outbox
-        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
+        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { [weak self] recordID in
             guard let identifier = CloudSyncRecordIdentifier(recordName: recordID.recordName),
                   let record = await store.record(for: identifier) else {
                 // The record is gone locally, so there is nothing to save.
                 syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                await self?.noteDroppedSave()
                 return nil
             }
             let systemFields = await metadata.systemFields(for: recordID.recordName)
@@ -280,6 +293,12 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) async {
         for deletion in changes.deletions where deletion.zoneID == zoneID {
+            // iCloud also reports a past deletion to a device that never had the zone. That
+            // device has nothing to confirm: it simply starts the zone again.
+            guard await metadata.isZoneKnown() else {
+                syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
+                continue
+            }
             switch deletion.reason {
             case .encryptedDataReset:
                 // The user's keys were reset and the server copy is unreadable.
@@ -333,12 +352,15 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             if pendingDeletes.contains(ckRecord.recordID) {
                 // Deleted here, changed on another device. An edit beats a delete: the record comes back.
                 syncEngine.state.remove(pendingRecordZoneChanges: [.deleteRecord(ckRecord.recordID)])
+                counters.deletesOverruled += 1
             } else if pendingSaves.contains(ckRecord.recordID), let local = await store.record(for: server.identifier) {
                 // A record this device also changed and has not sent yet is a conflict.
                 switch await store.resolveConflict(local: local, server: server) {
                 case .keepLocal:
+                    counters.conflictsKeptLocal += 1
                     continue
                 case .keepServer:
+                    counters.conflictsKeptServer += 1
                     syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(ckRecord.recordID)])
                 }
             }
@@ -350,11 +372,15 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             if pendingSaves.contains(deletion.recordID), await store.record(for: identifier) != nil {
                 // Deleted on another device, changed here and not sent yet. An edit beats a delete:
                 // the local record stays and the pending save puts it back on the server.
+                counters.deletesOverruled += 1
                 continue
             }
             incoming.deletions.append(identifier)
         }
+        counters.fetchedModifications += incoming.modifications.count
+        counters.fetchedDeletions += incoming.deletions.count
         await metadata.flush()
+        await metadata.markZoneKnown()
         if incoming.isEmpty == false {
             await store.apply(incoming)
         }
@@ -373,7 +399,12 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: saved), for: saved.recordID.recordName)
             CloudSyncRecordCoder.removeOutboxFiles(for: saved, outbox: outbox)
         }
-        if changes.savedRecords.isEmpty == false || changes.deletedRecordIDs.isEmpty == false { await noteSynced() }
+        counters.sentSaves += changes.savedRecords.count
+        counters.sentDeletes += changes.deletedRecordIDs.count
+        if changes.savedRecords.isEmpty == false || changes.deletedRecordIDs.isEmpty == false {
+            await metadata.markZoneKnown()
+            await noteSynced()
+        }
         for deletedID in changes.deletedRecordIDs {
             await metadata.setSystemFields(nil, for: deletedID.recordName)
         }
@@ -383,6 +414,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         for failure in changes.failedRecordSaves {
             let recordID = failure.record.recordID
             CloudSyncRecordCoder.removeOutboxFiles(for: failure.record, outbox: outbox)
+            counters.failedSaves[failure.error.code.rawValue, default: 0] += 1
             switch failure.error.code {
             case .serverRecordChanged:
                 // Someone else saved first. Take the server's change tag either way, then let the store decide.
@@ -395,8 +427,10 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
                 }
                 switch await store.resolveConflict(local: local, server: server) {
                 case .keepLocal:
+                    counters.conflictsKeptLocal += 1
                     syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
                 case .keepServer:
+                    counters.conflictsKeptServer += 1
                     serverWins.modifications.append(server)
                 }
             case .zoneNotFound, .userDeletedZone:
@@ -420,6 +454,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         if needsZone {
             syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
         }
+        for (_, error) in changes.failedRecordDeletes { counters.failedDeletes[error.code.rawValue, default: 0] += 1 }
         for (recordID, error) in changes.failedRecordDeletes where error.code != .unknownItem {
             Logger.error("Cloud sync could not delete \(recordID.recordName.count)-char record: \(error.code.rawValue)", context: "CloudSync")
         }

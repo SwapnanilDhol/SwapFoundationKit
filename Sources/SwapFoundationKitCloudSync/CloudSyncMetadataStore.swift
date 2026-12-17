@@ -32,6 +32,7 @@ actor CloudSyncMetadataStore {
     private var stateURL: URL { directory.appendingPathComponent("engine-state.json") }
     private var holdURL: URL { directory.appendingPathComponent("hold.json") }
     private var lastSyncedURL: URL { directory.appendingPathComponent("last-synced.json") }
+    private var zoneKnownURL: URL { directory.appendingPathComponent("zone-known") }
     private var systemFieldsDirectory: URL { directory.appendingPathComponent("system-fields", isDirectory: true) }
 
     // MARK: - Engine state
@@ -73,6 +74,18 @@ actor CloudSyncMetadataStore {
         write(data, to: lastSyncedURL)
     }
 
+    // MARK: - Zone
+
+    /// Whether this device has exchanged anything with the zone since its sync state was last reset.
+    func isZoneKnown() -> Bool {
+        fileManager.fileExists(atPath: zoneKnownURL.path)
+    }
+
+    func markZoneKnown() {
+        guard isZoneKnown() == false else { return }
+        write(Data(), to: zoneKnownURL)
+    }
+
     // MARK: - System fields
 
     func systemFields(for recordName: String) -> Data? {
@@ -106,6 +119,7 @@ actor CloudSyncMetadataStore {
     func resetSyncState() {
         try? fileManager.removeItem(at: stateURL)
         try? fileManager.removeItem(at: lastSyncedURL)
+        try? fileManager.removeItem(at: zoneKnownURL)
         try? fileManager.removeItem(at: systemFieldsDirectory)
         shards.removeAll()
         dirtyShards.removeAll()
