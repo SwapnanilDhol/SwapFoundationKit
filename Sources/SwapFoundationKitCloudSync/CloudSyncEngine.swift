@@ -133,7 +133,13 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     /// Fetches now instead of waiting for the engine's own schedule. Throws if the fetch failed.
     public func fetchNow() async throws {
         guard let engine else { return }
-        try await engine.fetchChanges()
+        do {
+            try await engine.fetchChanges()
+        } catch {
+            counters.events["fetchNow.error\((error as? CKError)?.code.rawValue ?? -1)", default: 0] += 1
+            throw error
+        }
+        counters.events["fetchNow.ok", default: 0] += 1
         await noteSynced()
     }
 
@@ -187,24 +193,37 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
         // An engine that was let go (stopped, or interrupted) can still deliver an event or
         // two. They describe a conversation that is over and must not change anything.
-        guard syncEngine === engine else { return }
+        guard syncEngine === engine else {
+            counters.events["ignoredFromOldEngine", default: 0] += 1
+            return
+        }
         switch event {
         case .stateUpdate(let update):
+            counters.events["stateUpdate", default: 0] += 1
             await metadata.saveState(update.stateSerialization)
         case .accountChange(let change):
+            counters.events["accountChange.\(change.changeType)", default: 0] += 1
             await handleAccountChange(change, syncEngine: syncEngine)
         case .fetchedDatabaseChanges(let changes):
+            counters.events["fetchedDatabase.zonesChanged", default: 0] += changes.modifications.count
+            counters.events["fetchedDatabase.zonesDeleted", default: 0] += changes.deletions.count
             await handleFetchedDatabaseChanges(changes, syncEngine: syncEngine)
         case .fetchedRecordZoneChanges(let changes):
+            counters.events["fetchedZone.records", default: 0] += changes.modifications.count
+            counters.events["fetchedZone.recordsInOurZone", default: 0] += changes.modifications.filter { $0.record.recordID.zoneID == zoneID }.count
+            counters.events["fetchedZone.deletions", default: 0] += changes.deletions.count
             await handleFetchedRecordZoneChanges(changes, syncEngine: syncEngine)
         case .sentRecordZoneChanges(let changes):
             await handleSentRecordZoneChanges(changes, syncEngine: syncEngine)
         case .sentDatabaseChanges(let changes):
+            counters.events["sentDatabase.zonesSaved", default: 0] += changes.savedZones.count
+            counters.events["sentDatabase.zoneSaveFailures", default: 0] += changes.failedZoneSaves.count
             for failure in changes.failedZoneSaves {
                 Logger.error("Cloud sync could not save its zone: \(failure.error.code.rawValue)", context: "CloudSync")
                 setStatus(.failed(failure.error.localizedDescription))
             }
         case .willFetchChanges:
+            counters.events["willFetchChanges", default: 0] += 1
             setStatus(.fetching)
         case .willSendChanges:
             setStatus(.sending)
@@ -212,9 +231,11 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             if case .failed = status { break }
             if hold == nil { setStatus(isAccountAvailable ? .idle : .accountUnavailable) }
         case .willFetchRecordZoneChanges:
-            break
+            counters.events["willFetchZone", default: 0] += 1
         case .didFetchRecordZoneChanges(let result):
+            counters.events["didFetchZone", default: 0] += 1
             if let error = result.error {
+                counters.events["didFetchZone.error\(error.code.rawValue)", default: 0] += 1
                 Logger.error("Cloud sync zone fetch failed: \(error.code.rawValue)", context: "CloudSync")
             }
         @unknown default:

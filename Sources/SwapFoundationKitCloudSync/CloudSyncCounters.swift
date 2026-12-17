@@ -34,12 +34,15 @@ public struct CloudSyncCounters: Sendable, Equatable, CustomStringConvertible {
     /// Times an edit beat a delete.
     public var deletesOverruled = 0
 
+    /// How often each engine event arrived, and how many items it carried, by name.
+    public var events: [String: Int] = [:]
+
     public init() {}
 
     public var description: String {
         "reported \(reportedSaves)+\(reportedDeletes)d, sent \(sentSaves)+\(sentDeletes)d, dropped \(droppedSaves), "
             + "failed saves \(failedSaves.sorted { $0.key < $1.key }) deletes \(failedDeletes.sorted { $0.key < $1.key }), "
             + "fetched \(fetchedModifications)+\(fetchedDeletions)d, conflicts local \(conflictsKeptLocal) server \(conflictsKeptServer), "
-            + "deletes overruled \(deletesOverruled)"
+            + "deletes overruled \(deletesOverruled), events \(events.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))"
     }
 }
