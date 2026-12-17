@@ -1,0 +1,370 @@
+/*****************************************************************************
+ * CloudSyncEngine.swift
+ * SwapFoundationKit
+ *****************************************************************************
+ * Copyright (c) 2026 Swapnanil Dhol. All rights reserved.
+ *
+ * Authors: Swapnanil Dhol <swapnanildhol # gmail.com>
+ *
+ * Refer to the COPYING file of the official project for license.
+ *****************************************************************************/
+
+import CloudKit
+import Foundation
+import SwapFoundationKit
+
+/// Syncs an app's records with the user's private iCloud database through
+/// `CKSyncEngine`.
+///
+/// What it guarantees:
+/// - Every app value is stored in CloudKit encrypted fields. The server sees
+///   record names (the app's opaque identifiers), record types and nothing else.
+/// - It never deletes or rewrites local data on its own. The store applies
+///   fetched changes and decides every conflict.
+/// - It never uploads to a different iCloud account, or re-uploads data the
+///   user deleted from iCloud, without the app confirming first.
+/// - If the user's encryption keys are reset, it rebuilds the server copy from
+///   this device instead of losing it.
+public actor CloudSyncEngine: CKSyncEngineDelegate {
+    private let configuration: CloudSyncConfiguration
+    private let store: any CloudSyncStore
+    private let metadata: CloudSyncMetadataStore
+    private let zoneID: CKRecordZone.ID
+    private var engine: CKSyncEngine?
+    private var hold: CloudSyncInterruption?
+    private var statusContinuations: [UUID: AsyncStream<CloudSyncStatus>.Continuation] = [:]
+
+    public private(set) var status: CloudSyncStatus = .stopped
+
+    public init(configuration: CloudSyncConfiguration, store: any CloudSyncStore) {
+        self.configuration = configuration
+        self.store = store
+        metadata = CloudSyncMetadataStore(directory: configuration.stateDirectory)
+        zoneID = CKRecordZone.ID(zoneName: configuration.zoneName, ownerName: CKCurrentUserDefaultName)
+    }
+
+    // MARK: - Lifecycle
+
+    /// Starts syncing. Safe to call at every launch. The first start on a
+    /// device creates the zone and uploads everything the store holds.
+    public func start() async {
+        guard engine == nil else { return }
+        hold = await metadata.loadHold()
+        if let hold, hold.needsConfirmation {
+            setStatus(.awaitingConfirmation(hold))
+            return
+        }
+        let savedState = await metadata.loadState()
+        let database = CKContainer(identifier: configuration.containerIdentifier).privateCloudDatabase
+        let engine = CKSyncEngine(
+            CKSyncEngine.Configuration(database: database, stateSerialization: savedState, delegate: self)
+        )
+        self.engine = engine
+        setStatus(hold == .signedOut ? .accountUnavailable : .idle)
+        if savedState == nil {
+            await enqueueEverything(on: engine)
+        }
+    }
+
+    /// Stops syncing. Pending changes stay recorded and go out after the next `start()`.
+    public func stop() {
+        engine = nil
+        setStatus(.stopped)
+    }
+
+    /// Continues after an interruption that needed confirmation: the app has
+    /// asked the user and it is right to sync this device's data with the
+    /// current iCloud account. Syncing restarts from scratch.
+    public func confirmAndResume() async {
+        hold = nil
+        await metadata.saveHold(nil)
+        await metadata.resetSyncState()
+        engine = nil
+        await start()
+    }
+
+    // MARK: - Local changes
+
+    /// Tells the engine which records changed locally. Call after every local
+    /// save and delete, but not for changes the engine itself asked the store to apply.
+    public func recordsDidChange(saved: [CloudSyncRecordIdentifier] = [], deleted: [CloudSyncRecordIdentifier] = []) {
+        guard let engine else { return }
+        let changes: [CKSyncEngine.PendingRecordZoneChange] =
+            saved.map { .saveRecord($0.recordID(in: zoneID)) } + deleted.map { .deleteRecord($0.recordID(in: zoneID)) }
+        guard changes.isEmpty == false else { return }
+        engine.state.add(pendingRecordZoneChanges: changes)
+    }
+
+    /// Fetches now instead of waiting for the engine's own schedule.
+    public func fetchNow() async throws {
+        try await engine?.fetchChanges()
+    }
+
+    /// Sends pending changes now instead of waiting for the engine's own schedule.
+    public func sendNow() async throws {
+        try await engine?.sendChanges()
+    }
+
+    /// Whether any local change is still waiting to be sent.
+    public var hasPendingChanges: Bool {
+        guard let engine else { return false }
+        return engine.state.pendingRecordZoneChanges.isEmpty == false || engine.state.pendingDatabaseChanges.isEmpty == false
+    }
+
+    // MARK: - Status
+
+    /// A stream of status changes, starting with the current status.
+    public func statusUpdates() -> AsyncStream<CloudSyncStatus> {
+        let id = UUID()
+        return AsyncStream { continuation in
+            continuation.yield(status)
+            statusContinuations[id] = continuation
+            continuation.onTermination = { [weak self] _ in
+                Task { await self?.removeStatusContinuation(id) }
+            }
+        }
+    }
+
+    private func removeStatusContinuation(_ id: UUID) {
+        statusContinuations[id] = nil
+    }
+
+    private func setStatus(_ newStatus: CloudSyncStatus) {
+        guard newStatus != status else { return }
+        status = newStatus
+        for continuation in statusContinuations.values { continuation.yield(newStatus) }
+    }
+
+    // MARK: - CKSyncEngineDelegate
+
+    public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
+        switch event {
+        case .stateUpdate(let update):
+            await metadata.saveState(update.stateSerialization)
+        case .accountChange(let change):
+            await handleAccountChange(change, syncEngine: syncEngine)
+        case .fetchedDatabaseChanges(let changes):
+            await handleFetchedDatabaseChanges(changes, syncEngine: syncEngine)
+        case .fetchedRecordZoneChanges(let changes):
+            await handleFetchedRecordZoneChanges(changes, syncEngine: syncEngine)
+        case .sentRecordZoneChanges(let changes):
+            await handleSentRecordZoneChanges(changes, syncEngine: syncEngine)
+        case .sentDatabaseChanges(let changes):
+            for failure in changes.failedZoneSaves {
+                Logger.error("Cloud sync could not save its zone: \(failure.error.code.rawValue)", context: "CloudSync")
+                setStatus(.failed(failure.error.localizedDescription))
+            }
+        case .willFetchChanges:
+            setStatus(.fetching)
+        case .willSendChanges:
+            setStatus(.sending)
+        case .didFetchChanges, .didSendChanges:
+            if case .failed = status { break }
+            if hold == nil { setStatus(.idle) }
+        case .willFetchRecordZoneChanges:
+            break
+        case .didFetchRecordZoneChanges(let result):
+            if let error = result.error {
+                Logger.error("Cloud sync zone fetch failed: \(error.code.rawValue)", context: "CloudSync")
+            }
+        @unknown default:
+            break
+        }
+    }
+
+    public func nextRecordZoneChangeBatch(
+        _ context: CKSyncEngine.SendChangesContext,
+        syncEngine: CKSyncEngine
+    ) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        // Nothing leaves the device while syncing is on hold.
+        guard hold == nil else { return nil }
+        let scope = context.options.scope
+        let pending = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
+        guard pending.isEmpty == false else { return nil }
+
+        let store = store
+        let metadata = metadata
+        let zoneID = zoneID
+        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
+            guard let identifier = CloudSyncRecordIdentifier(recordName: recordID.recordName),
+                  let record = await store.record(for: identifier) else {
+                // The record is gone locally, so there is nothing to save.
+                syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                return nil
+            }
+            let systemFields = await metadata.systemFields(for: recordID.recordName)
+            return CloudSyncRecordCoder.ckRecord(for: record, zoneID: zoneID, systemFields: systemFields)
+        }
+    }
+
+    // MARK: - Account and zone events
+
+    private func handleAccountChange(_ change: CKSyncEngine.Event.AccountChange, syncEngine: CKSyncEngine) async {
+        switch change.changeType {
+        case .signIn:
+            if hold == .signedOut {
+                // Someone signed in after a sign-out. It may be a different person.
+                await interrupt(.signedIn)
+            } else {
+                setStatus(.idle)
+                await enqueueEverything(on: syncEngine)
+            }
+        case .signOut:
+            hold = .signedOut
+            await metadata.saveHold(.signedOut)
+            await metadata.resetSyncState()
+            setStatus(.accountUnavailable)
+            await store.syncWasInterrupted(.signedOut)
+        case .switchAccounts:
+            await interrupt(.switchedAccounts)
+        @unknown default:
+            break
+        }
+    }
+
+    /// Stops the engine until the app confirms, and forgets per-account sync state.
+    private func interrupt(_ interruption: CloudSyncInterruption) async {
+        hold = interruption
+        await metadata.saveHold(interruption)
+        await metadata.resetSyncState()
+        engine = nil
+        setStatus(.awaitingConfirmation(interruption))
+        await store.syncWasInterrupted(interruption)
+    }
+
+    private func handleFetchedDatabaseChanges(
+        _ changes: CKSyncEngine.Event.FetchedDatabaseChanges,
+        syncEngine: CKSyncEngine
+    ) async {
+        for deletion in changes.deletions where deletion.zoneID == zoneID {
+            switch deletion.reason {
+            case .encryptedDataReset:
+                // The user's keys were reset and the server copy is unreadable.
+                // This device still has everything, so rebuild the server copy from it.
+                Logger.info("Cloud sync is rebuilding the server copy after an encryption key reset", context: "CloudSync")
+                await metadata.resetSyncState()
+                await enqueueEverything(on: syncEngine)
+            case .deleted, .purged:
+                // The data was removed from iCloud on purpose. Putting it back is the user's call.
+                await interrupt(.cloudDataDeleted)
+            @unknown default:
+                await interrupt(.cloudDataDeleted)
+            }
+        }
+    }
+
+    /// Queues the zone and every local record for upload.
+    private func enqueueEverything(on engine: CKSyncEngine) async {
+        engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
+        let identifiers = await store.allRecordIdentifiers()
+        guard identifiers.isEmpty == false else { return }
+        engine.state.add(pendingRecordZoneChanges: identifiers.map { .saveRecord($0.recordID(in: zoneID)) })
+    }
+
+    // MARK: - Fetched records
+
+    private func handleFetchedRecordZoneChanges(
+        _ changes: CKSyncEngine.Event.FetchedRecordZoneChanges,
+        syncEngine: CKSyncEngine
+    ) async {
+        guard hold == nil else { return }
+        let pendingSaves = Set(syncEngine.state.pendingRecordZoneChanges.compactMap { change -> CKRecord.ID? in
+            if case .saveRecord(let id) = change { return id }
+            return nil
+        })
+
+        var incoming = CloudSyncIncomingChanges()
+        for modification in changes.modifications {
+            let ckRecord = modification.record
+            guard ckRecord.recordID.zoneID == zoneID else { continue }
+            await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: ckRecord), for: ckRecord.recordID.recordName)
+            guard let server = CloudSyncRecordCoder.record(from: ckRecord) else {
+                Logger.error("Cloud sync skipped a record it could not read", context: "CloudSync")
+                continue
+            }
+            // A record this device also changed and has not sent yet is a conflict.
+            if pendingSaves.contains(ckRecord.recordID), let local = await store.record(for: server.identifier) {
+                switch await store.resolveConflict(local: local, server: server) {
+                case .keepLocal:
+                    continue
+                case .keepServer:
+                    syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(ckRecord.recordID)])
+                }
+            }
+            incoming.modifications.append(server)
+        }
+        for deletion in changes.deletions where deletion.recordID.zoneID == zoneID {
+            await metadata.setSystemFields(nil, for: deletion.recordID.recordName)
+            if let identifier = CloudSyncRecordIdentifier(recordName: deletion.recordID.recordName) {
+                incoming.deletions.append(identifier)
+            }
+        }
+        await metadata.flush()
+        if incoming.isEmpty == false {
+            await store.apply(incoming)
+        }
+    }
+
+    // MARK: - Sent records
+
+    private func handleSentRecordZoneChanges(
+        _ changes: CKSyncEngine.Event.SentRecordZoneChanges,
+        syncEngine: CKSyncEngine
+    ) async {
+        for saved in changes.savedRecords {
+            await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: saved), for: saved.recordID.recordName)
+        }
+        for deletedID in changes.deletedRecordIDs {
+            await metadata.setSystemFields(nil, for: deletedID.recordName)
+        }
+
+        var serverWins = CloudSyncIncomingChanges()
+        var needsZone = false
+        for failure in changes.failedRecordSaves {
+            let recordID = failure.record.recordID
+            switch failure.error.code {
+            case .serverRecordChanged:
+                // Someone else saved first. Take the server's change tag either way, then let the store decide.
+                guard let serverRecord = failure.error.serverRecord else { continue }
+                await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: serverRecord), for: recordID.recordName)
+                guard let server = CloudSyncRecordCoder.record(from: serverRecord),
+                      let local = await store.record(for: server.identifier) else {
+                    syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                    continue
+                }
+                switch await store.resolveConflict(local: local, server: server) {
+                case .keepLocal:
+                    syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                case .keepServer:
+                    serverWins.modifications.append(server)
+                }
+            case .zoneNotFound, .userDeletedZone:
+                needsZone = true
+                syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
+            case .unknownItem:
+                // The server no longer has the record our change tag refers to. Save it as new.
+                await metadata.setSystemFields(nil, for: recordID.recordName)
+                syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
+            case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .requestRateLimited,
+                 .notAuthenticated, .operationCancelled, .batchRequestFailed:
+                // The engine retries these itself.
+                break
+            case .quotaExceeded:
+                setStatus(.failed(failure.error.localizedDescription))
+            default:
+                Logger.error("Cloud sync could not save a record: \(failure.error.code.rawValue)", context: "CloudSync")
+                setStatus(.failed(failure.error.localizedDescription))
+            }
+        }
+        if needsZone {
+            syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
+        }
+        for (recordID, error) in changes.failedRecordDeletes where error.code != .unknownItem {
+            Logger.error("Cloud sync could not delete \(recordID.recordName.count)-char record: \(error.code.rawValue)", context: "CloudSync")
+        }
+        await metadata.flush()
+        if serverWins.isEmpty == false {
+            await store.apply(serverWins)
+        }
+    }
+}

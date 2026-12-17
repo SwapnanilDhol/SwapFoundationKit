@@ -54,6 +54,10 @@ let package = Package(
             name: "SwapFoundationKitOnboarding",
             targets: ["SwapFoundationKitOnboarding"]
         ),
+        .library(
+            name: "SwapFoundationKitCloudSync",
+            targets: ["SwapFoundationKitCloudSync"]
+        ),
     ],
     dependencies: [
         .package(
@@ -134,6 +138,12 @@ let package = Package(
             name: "SwapFoundationKitFirebase",
             dependencies: ["SwapFoundationKit"],
             path: "Sources/SwapFoundationKitFirebase",
+            exclude: ["README.md"]
+        ),
+        .target(
+            name: "SwapFoundationKitCloudSync",
+            dependencies: ["SwapFoundationKit"],
+            path: "Sources/SwapFoundationKitCloudSync",
             exclude: ["README.md"]
         ),
         .target(
