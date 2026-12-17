@@ -20,7 +20,9 @@ import SwapFoundationKit
 /// - Every app value is stored in CloudKit encrypted fields. The server sees
 ///   record names (the app's opaque identifiers), record types and nothing else.
 /// - It never deletes or rewrites local data on its own. The store applies
-///   fetched changes and decides every conflict.
+///   fetched changes and decides every conflict between two edits.
+/// - An edit beats a delete. A record deleted on one device and changed on
+///   another, before either heard of the other, comes back with the change.
 /// - It never uploads to a different iCloud account, or re-uploads data the
 ///   user deleted from iCloud, without the app confirming first.
 /// - If the user's encryption keys are reset, it rebuilds the server copy from
@@ -30,17 +32,29 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     private let store: any CloudSyncStore
     private let metadata: CloudSyncMetadataStore
     private let zoneID: CKRecordZone.ID
+    /// Encrypted copies of files on their way up, and decrypted copies of files on their way to the store.
+    private let outbox: URL
+    private let inbox: URL
     private var engine: CKSyncEngine?
     private var hold: CloudSyncInterruption?
     private var statusContinuations: [UUID: AsyncStream<CloudSyncStatus>.Continuation] = [:]
 
+    /// Whether an iCloud account can be used right now. Without one the engine waits; it never reports itself up to date.
+    private var isAccountAvailable = true
+
     public private(set) var status: CloudSyncStatus = .stopped
+
+    /// When this device last exchanged changes with iCloud and knows it succeeded: a fetch
+    /// that returned, fetched changes that arrived, or sent changes the server accepted.
+    public private(set) var lastSyncedAt: Date?
 
     public init(configuration: CloudSyncConfiguration, store: any CloudSyncStore) {
         self.configuration = configuration
         self.store = store
         metadata = CloudSyncMetadataStore(directory: configuration.stateDirectory)
         zoneID = CKRecordZone.ID(zoneName: configuration.zoneName, ownerName: CKCurrentUserDefaultName)
+        outbox = configuration.stateDirectory.appendingPathComponent("Outbox", isDirectory: true)
+        inbox = configuration.stateDirectory.appendingPathComponent("Inbox", isDirectory: true)
     }
 
     // MARK: - Lifecycle
@@ -49,18 +63,25 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     /// device creates the zone and uploads everything the store holds.
     public func start() async {
         guard engine == nil else { return }
+        // Nothing is in flight before the engine exists, so anything left in these folders is stale.
+        try? FileManager.default.removeItem(at: outbox)
+        try? FileManager.default.removeItem(at: inbox)
         hold = await metadata.loadHold()
         if let hold, hold.needsConfirmation {
             setStatus(.awaitingConfirmation(hold))
             return
         }
         let savedState = await metadata.loadState()
-        let database = CKContainer(identifier: configuration.containerIdentifier).privateCloudDatabase
+        lastSyncedAt = await metadata.loadLastSynced()
+        let container = CKContainer(identifier: configuration.containerIdentifier)
+        // The engine only reports account *changes*. A device that never had an account gets
+        // no event, so ask once: without an account nothing is syncing, whatever the engine does.
+        isAccountAvailable = ((try? await container.accountStatus()) ?? .couldNotDetermine) == .available
         let engine = CKSyncEngine(
-            CKSyncEngine.Configuration(database: database, stateSerialization: savedState, delegate: self)
+            CKSyncEngine.Configuration(database: container.privateCloudDatabase, stateSerialization: savedState, delegate: self)
         )
         self.engine = engine
-        setStatus(hold == .signedOut ? .accountUnavailable : .idle)
+        setStatus(hold == .signedOut || isAccountAvailable == false ? .accountUnavailable : .idle)
         if savedState == nil {
             await enqueueEverything(on: engine)
         }
@@ -87,22 +108,39 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
 
     /// Tells the engine which records changed locally. Call after every local
     /// save and delete, but not for changes the engine itself asked the store to apply.
-    public func recordsDidChange(saved: [CloudSyncRecordIdentifier] = [], deleted: [CloudSyncRecordIdentifier] = []) {
-        guard let engine else { return }
+    ///
+    /// Returns false when the engine is not running (stopped, or waiting for
+    /// confirmation) and so did not record the changes. The caller should keep
+    /// them and offer them again after the next `start()`.
+    @discardableResult
+    public func recordsDidChange(
+        saved: [CloudSyncRecordIdentifier] = [],
+        deleted: [CloudSyncRecordIdentifier] = []
+    ) -> Bool {
+        guard let engine else { return false }
         let changes: [CKSyncEngine.PendingRecordZoneChange] =
             saved.map { .saveRecord($0.recordID(in: zoneID)) } + deleted.map { .deleteRecord($0.recordID(in: zoneID)) }
-        guard changes.isEmpty == false else { return }
+        guard changes.isEmpty == false else { return true }
         engine.state.add(pendingRecordZoneChanges: changes)
+        return true
     }
 
-    /// Fetches now instead of waiting for the engine's own schedule.
+    /// Fetches now instead of waiting for the engine's own schedule. Throws if the fetch failed.
     public func fetchNow() async throws {
-        try await engine?.fetchChanges()
+        guard let engine else { return }
+        try await engine.fetchChanges()
+        await noteSynced()
     }
 
     /// Sends pending changes now instead of waiting for the engine's own schedule.
     public func sendNow() async throws {
         try await engine?.sendChanges()
+    }
+
+    private func noteSynced() async {
+        let now = Date()
+        lastSyncedAt = now
+        await metadata.saveLastSynced(now)
     }
 
     /// Whether any local change is still waiting to be sent.
@@ -160,7 +198,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             setStatus(.sending)
         case .didFetchChanges, .didSendChanges:
             if case .failed = status { break }
-            if hold == nil { setStatus(.idle) }
+            if hold == nil { setStatus(isAccountAvailable ? .idle : .accountUnavailable) }
         case .willFetchRecordZoneChanges:
             break
         case .didFetchRecordZoneChanges(let result):
@@ -185,6 +223,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         let store = store
         let metadata = metadata
         let zoneID = zoneID
+        let outbox = outbox
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
             guard let identifier = CloudSyncRecordIdentifier(recordName: recordID.recordName),
                   let record = await store.record(for: identifier) else {
@@ -193,7 +232,9 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
                 return nil
             }
             let systemFields = await metadata.systemFields(for: recordID.recordName)
-            return CloudSyncRecordCoder.ckRecord(for: record, zoneID: zoneID, systemFields: systemFields)
+            // Nil means a file could not be read right now (for example the device is locked).
+            // The change stays pending and goes out with a later batch, file included.
+            return CloudSyncRecordCoder.ckRecord(for: record, zoneID: zoneID, systemFields: systemFields, outbox: outbox)
         }
     }
 
@@ -202,6 +243,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     private func handleAccountChange(_ change: CKSyncEngine.Event.AccountChange, syncEngine: CKSyncEngine) async {
         switch change.changeType {
         case .signIn:
+            isAccountAvailable = true
             if hold == .signedOut {
                 // Someone signed in after a sign-out. It may be a different person.
                 await interrupt(.signedIn)
@@ -210,6 +252,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
                 await enqueueEverything(on: syncEngine)
             }
         case .signOut:
+            isAccountAvailable = false
             hold = .signedOut
             await metadata.saveHold(.signedOut)
             await metadata.resetSyncState()
@@ -268,22 +311,30 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) async {
         guard hold == nil else { return }
-        let pendingSaves = Set(syncEngine.state.pendingRecordZoneChanges.compactMap { change -> CKRecord.ID? in
-            if case .saveRecord(let id) = change { return id }
-            return nil
-        })
+        var pendingSaves = Set<CKRecord.ID>()
+        var pendingDeletes = Set<CKRecord.ID>()
+        for change in syncEngine.state.pendingRecordZoneChanges {
+            switch change {
+            case .saveRecord(let id): pendingSaves.insert(id)
+            case .deleteRecord(let id): pendingDeletes.insert(id)
+            @unknown default: break
+            }
+        }
 
         var incoming = CloudSyncIncomingChanges()
         for modification in changes.modifications {
             let ckRecord = modification.record
             guard ckRecord.recordID.zoneID == zoneID else { continue }
             await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: ckRecord), for: ckRecord.recordID.recordName)
-            guard let server = CloudSyncRecordCoder.record(from: ckRecord) else {
+            guard let server = CloudSyncRecordCoder.record(from: ckRecord, inbox: inbox) else {
                 Logger.error("Cloud sync skipped a record it could not read", context: "CloudSync")
                 continue
             }
-            // A record this device also changed and has not sent yet is a conflict.
-            if pendingSaves.contains(ckRecord.recordID), let local = await store.record(for: server.identifier) {
+            if pendingDeletes.contains(ckRecord.recordID) {
+                // Deleted here, changed on another device. An edit beats a delete: the record comes back.
+                syncEngine.state.remove(pendingRecordZoneChanges: [.deleteRecord(ckRecord.recordID)])
+            } else if pendingSaves.contains(ckRecord.recordID), let local = await store.record(for: server.identifier) {
+                // A record this device also changed and has not sent yet is a conflict.
                 switch await store.resolveConflict(local: local, server: server) {
                 case .keepLocal:
                     continue
@@ -295,14 +346,21 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         }
         for deletion in changes.deletions where deletion.recordID.zoneID == zoneID {
             await metadata.setSystemFields(nil, for: deletion.recordID.recordName)
-            if let identifier = CloudSyncRecordIdentifier(recordName: deletion.recordID.recordName) {
-                incoming.deletions.append(identifier)
+            guard let identifier = CloudSyncRecordIdentifier(recordName: deletion.recordID.recordName) else { continue }
+            if pendingSaves.contains(deletion.recordID), await store.record(for: identifier) != nil {
+                // Deleted on another device, changed here and not sent yet. An edit beats a delete:
+                // the local record stays and the pending save puts it back on the server.
+                continue
             }
+            incoming.deletions.append(identifier)
         }
         await metadata.flush()
         if incoming.isEmpty == false {
             await store.apply(incoming)
         }
+        await noteSynced()
+        // The store has copied what it wanted; the decrypted copies do not outlive the batch.
+        try? FileManager.default.removeItem(at: inbox)
     }
 
     // MARK: - Sent records
@@ -313,7 +371,9 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     ) async {
         for saved in changes.savedRecords {
             await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: saved), for: saved.recordID.recordName)
+            CloudSyncRecordCoder.removeOutboxFiles(for: saved, outbox: outbox)
         }
+        if changes.savedRecords.isEmpty == false || changes.deletedRecordIDs.isEmpty == false { await noteSynced() }
         for deletedID in changes.deletedRecordIDs {
             await metadata.setSystemFields(nil, for: deletedID.recordName)
         }
@@ -322,12 +382,13 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         var needsZone = false
         for failure in changes.failedRecordSaves {
             let recordID = failure.record.recordID
+            CloudSyncRecordCoder.removeOutboxFiles(for: failure.record, outbox: outbox)
             switch failure.error.code {
             case .serverRecordChanged:
                 // Someone else saved first. Take the server's change tag either way, then let the store decide.
                 guard let serverRecord = failure.error.serverRecord else { continue }
                 await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: serverRecord), for: recordID.recordName)
-                guard let server = CloudSyncRecordCoder.record(from: serverRecord),
+                guard let server = CloudSyncRecordCoder.record(from: serverRecord, inbox: inbox),
                       let local = await store.record(for: server.identifier) else {
                     syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
                     continue
@@ -366,5 +427,6 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         if serverWins.isEmpty == false {
             await store.apply(serverWins)
         }
+        try? FileManager.default.removeItem(at: inbox)
     }
 }

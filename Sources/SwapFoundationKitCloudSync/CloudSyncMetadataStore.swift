@@ -31,6 +31,7 @@ actor CloudSyncMetadataStore {
 
     private var stateURL: URL { directory.appendingPathComponent("engine-state.json") }
     private var holdURL: URL { directory.appendingPathComponent("hold.json") }
+    private var lastSyncedURL: URL { directory.appendingPathComponent("last-synced.json") }
     private var systemFieldsDirectory: URL { directory.appendingPathComponent("system-fields", isDirectory: true) }
 
     // MARK: - Engine state
@@ -58,6 +59,18 @@ actor CloudSyncMetadataStore {
             return
         }
         write(data, to: holdURL)
+    }
+
+    // MARK: - Last sync
+
+    func loadLastSynced() -> Date? {
+        guard let data = try? Data(contentsOf: lastSyncedURL) else { return nil }
+        return try? JSONDecoder().decode(Date.self, from: data)
+    }
+
+    func saveLastSynced(_ date: Date) {
+        guard let data = try? JSONEncoder().encode(date) else { return }
+        write(data, to: lastSyncedURL)
     }
 
     // MARK: - System fields
@@ -92,6 +105,7 @@ actor CloudSyncMetadataStore {
     /// Forgets everything tied to the current account's server copy. The hold marker is kept.
     func resetSyncState() {
         try? fileManager.removeItem(at: stateURL)
+        try? fileManager.removeItem(at: lastSyncedURL)
         try? fileManager.removeItem(at: systemFieldsDirectory)
         shards.removeAll()
         dirtyShards.removeAll()

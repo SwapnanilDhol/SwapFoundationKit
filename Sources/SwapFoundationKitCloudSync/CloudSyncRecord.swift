@@ -24,10 +24,20 @@ public struct CloudSyncRecord: Sendable, Equatable {
     /// When the user last changed the record, on the device that changed it. Used to settle conflicts.
     public var modifiedAt: Date
 
-    public init(identifier: CloudSyncRecordIdentifier, payload: Data, schemaVersion: Int, modifiedAt: Date) {
+    /// Files that belong to the record. See `CloudSyncAsset`. Empty for most records.
+    public var assets: [CloudSyncAsset]
+
+    public init(
+        identifier: CloudSyncRecordIdentifier,
+        payload: Data,
+        schemaVersion: Int,
+        modifiedAt: Date,
+        assets: [CloudSyncAsset] = []
+    ) {
         self.identifier = identifier
         self.payload = payload
         self.schemaVersion = schemaVersion
         self.modifiedAt = modifiedAt
+        self.assets = assets
     }
 }

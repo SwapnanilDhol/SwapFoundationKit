@@ -27,9 +27,9 @@ public struct CloudSyncRecordIdentifier: Hashable, Sendable, Codable {
 
     /// The CloudKit record name. It carries the collection so a bare record ID,
     /// which is all a deletion or a pending change provides, can be mapped back.
-    var recordName: String { "\(collection)\(Self.separator)\(id)" }
+    public var recordName: String { "\(collection)\(Self.separator)\(id)" }
 
-    init?(recordName: String) {
+    public init?(recordName: String) {
         guard let index = recordName.firstIndex(of: Self.separator) else { return nil }
         let collection = String(recordName[..<index])
         let id = String(recordName[recordName.index(after: index)...])
