@@ -27,6 +27,12 @@ import SwapFoundationKit
 ///   user deleted from iCloud, without the app confirming first.
 /// - If the user's encryption keys are reset, it rebuilds the server copy from
 ///   this device instead of losing it.
+/// - Before anything that changes a lot at once (a device's first sync, resuming after an
+///   interruption, a large deletion from another device, rebuilding the server copy) it asks
+///   the store for a safety copy. A first sync or a resume does not go on without one.
+/// - Local changes go out within `sendDelay`, and changes that stall are reported and pushed
+///   again (`checkHealth()`). Every step is reported as a `CloudSyncEvent` and kept in a
+///   bounded activity list (`activity()`).
 public actor CloudSyncEngine: CKSyncEngineDelegate {
     private let configuration: CloudSyncConfiguration
     private let store: any CloudSyncStore
@@ -37,6 +43,19 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     private let inbox: URL
     private var engine: CKSyncEngine?
     private var hold: CloudSyncInterruption?
+    private let activityLog: CloudSyncActivityLog
+    /// When the oldest local change that has not reached iCloud was reported.
+    private var pendingSince: Date?
+    /// The send scheduled `sendDelay` after the latest local change.
+    private var sendTask: Task<Void, Never>?
+    /// When this device's first sync began, until it finishes. Kept on disk so a first sync
+    /// interrupted by a quit still finishes (and tidies up) at the next launch.
+    private var firstSyncStartedAt: Date?
+    private var hasFetchedThisSession = false
+    /// The last time each failure category was reported, so a retry loop reports once.
+    private var lastReportedFailure: [CloudSyncFailureCategory: Date] = [:]
+    private var lastLargeDeletionBackup: Date?
+    private var firstSyncMarker: URL { configuration.stateDirectory.appendingPathComponent("first-sync-started.json") }
     private var statusContinuations: [UUID: AsyncStream<CloudSyncStatus>.Continuation] = [:]
 
     /// Whether an iCloud account can be used right now. Without one the engine waits; it never reports itself up to date.
@@ -58,6 +77,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         zoneID = CKRecordZone.ID(zoneName: configuration.zoneName, ownerName: CKCurrentUserDefaultName)
         outbox = configuration.stateDirectory.appendingPathComponent("Outbox", isDirectory: true)
         inbox = configuration.stateDirectory.appendingPathComponent("Inbox", isDirectory: true)
+        activityLog = CloudSyncActivityLog(directory: configuration.stateDirectory)
     }
 
     // MARK: - Lifecycle
@@ -75,6 +95,20 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             return
         }
         let savedState = await metadata.loadState()
+        let isFirstSync = savedState == nil
+        if isFirstSync {
+            // Two copies are about to meet. Keep a way back before either changes.
+            let localRecords = await store.allRecordIdentifiers().count
+            if localRecords > 0, await safetyBackup(.firstSync(localRecords: localRecords)) == false {
+                setStatus(.failed(Self.safetyBackupFailureMessage))
+                await report(.safetyBackup)
+                return
+            }
+            startFirstSync()
+        } else if let started = loadFirstSyncMarker() {
+            firstSyncStartedAt = started
+        }
+        hasFetchedThisSession = false
         lastSyncedAt = await metadata.loadLastSynced()
         let container = CKContainer(identifier: configuration.containerIdentifier)
         // The engine only reports account *changes*. A device that never had an account gets
@@ -85,6 +119,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         )
         self.engine = engine
         setStatus(hold == .signedOut || isAccountAvailable == false ? .accountUnavailable : .idle)
+        await emit(.started(isFirstSync: isFirstSync))
         if savedState == nil {
             await enqueueEverything(on: engine)
         }
@@ -92,6 +127,8 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
 
     /// Stops syncing. Pending changes stay recorded and go out after the next `start()`.
     public func stop() {
+        sendTask?.cancel()
+        sendTask = nil
         engine = nil
         setStatus(.stopped)
     }
@@ -100,6 +137,15 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     /// asked the user and it is right to sync this device's data with the
     /// current iCloud account. Syncing restarts from scratch.
     public func confirmAndResume() async {
+        if let interruption = hold {
+            // Syncing starts over from here; keep a way back first.
+            guard await safetyBackup(.beforeResuming(interruption)) else {
+                setStatus(.failed(Self.safetyBackupFailureMessage))
+                await report(.safetyBackup)
+                return
+            }
+            await emit(.resumed(interruption))
+        }
         hold = nil
         await metadata.saveHold(nil)
         await metadata.resetSyncState()
@@ -127,7 +173,29 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         engine.state.add(pendingRecordZoneChanges: changes)
         counters.reportedSaves += saved.count
         counters.reportedDeletes += deleted.count
+        if pendingSince == nil { pendingSince = Date() }
+        scheduleSend()
         return true
+    }
+
+    /// Sends `sendDelay` after the latest local change, so a burst of edits goes out together and quickly.
+    private func scheduleSend() {
+        sendTask?.cancel()
+        let delay = configuration.sendDelay
+        sendTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, delay) * 1_000_000_000))
+            guard Task.isCancelled == false else { return }
+            await self?.sendScheduled()
+        }
+    }
+
+    private func sendScheduled() async {
+        guard hold == nil, let engine, hasPendingChanges else { return }
+        do {
+            try await engine.sendChanges()
+        } catch {
+            await report(error)
+        }
     }
 
     /// Fetches now instead of waiting for the engine's own schedule. Throws if the fetch failed.
@@ -137,15 +205,122 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             try await engine.fetchChanges()
         } catch {
             counters.events["fetchNow.error\((error as? CKError)?.code.rawValue ?? -1)", default: 0] += 1
+            await report(error)
             throw error
         }
         counters.events["fetchNow.ok", default: 0] += 1
+        hasFetchedThisSession = true
         await noteSynced()
+        await finishFirstSyncIfDone()
     }
 
     /// Sends pending changes now instead of waiting for the engine's own schedule.
     public func sendNow() async throws {
-        try await engine?.sendChanges()
+        guard let engine else { return }
+        do {
+            try await engine.sendChanges()
+        } catch {
+            await report(error)
+            throw error
+        }
+    }
+
+    /// Fetches, then sends anything waiting. For the app to call when it comes to the front,
+    /// and on a timer while it is in front, so the screen is current without waiting for a push.
+    public func refresh() async {
+        guard hold == nil, engine != nil else { return }
+        try? await fetchNow()
+        if hasPendingChanges { try? await sendNow() }
+        await checkHealth()
+    }
+
+    /// Reports local changes that have waited longer than `stallThreshold` and pushes them
+    /// again. Call it now and then (`refresh()` does).
+    public func checkHealth() async {
+        guard hold == nil, engine != nil else { return }
+        guard hasPendingChanges else {
+            pendingSince = nil
+            return
+        }
+        guard let since = pendingSince else {
+            pendingSince = Date()
+            return
+        }
+        let waited = Date().timeIntervalSince(since)
+        guard waited >= configuration.stallThreshold else { return }
+        await emit(.stalled(pendingFor: waited))
+        try? await sendNow()
+        if hasPendingChanges == false {
+            pendingSince = nil
+            await emit(.recovered)
+        } else {
+            // Report the same stall again only after another full threshold.
+            pendingSince = Date()
+        }
+    }
+
+    /// What the engine did recently, newest last. Counts only.
+    public func activity() async -> [CloudSyncActivityEntry] {
+        await activityLog.load()
+    }
+
+    /// Changes from this device that have not reached iCloud yet.
+    public var pendingChangeCount: Int {
+        engine?.state.pendingRecordZoneChanges.count ?? 0
+    }
+
+    // MARK: - Safety and reporting
+
+    static let safetyBackupFailureMessage = "A safety copy of your data could not be made, so syncing did not go on. It will try again."
+
+    private func safetyBackup(_ reason: CloudSyncSafetyReason) async -> Bool {
+        let succeeded = await store.makeSafetyBackup(reason: reason)
+        await emit(.safetyBackup(reason, succeeded: succeeded))
+        return succeeded
+    }
+
+    private func emit(_ event: CloudSyncEvent) async {
+        configuration.onEvent?(event)
+        await activityLog.append(event)
+    }
+
+    private func report(_ error: Error) async {
+        guard let error = error as? CKError else {
+            await report(.other)
+            return
+        }
+        await report(CloudSyncFailureCategory(error))
+    }
+
+    /// Reports a failure category at most once every ten minutes: the engine retries in a loop.
+    private func report(_ category: CloudSyncFailureCategory) async {
+        let now = Date()
+        if let last = lastReportedFailure[category], now.timeIntervalSince(last) < 600 { return }
+        lastReportedFailure[category] = now
+        await emit(.failed(category))
+    }
+
+    private func startFirstSync() {
+        let now = Date()
+        firstSyncStartedAt = now
+        if let data = try? JSONEncoder().encode(now) {
+            try? FileManager.default.createDirectory(at: configuration.stateDirectory, withIntermediateDirectories: true)
+            try? data.write(to: firstSyncMarker, options: .atomic)
+        }
+    }
+
+    private func loadFirstSyncMarker() -> Date? {
+        (try? Data(contentsOf: firstSyncMarker)).flatMap { try? JSONDecoder().decode(Date.self, from: $0) }
+    }
+
+    /// A first sync is over once the first fetch came back and nothing is left to send.
+    private func finishFirstSyncIfDone() async {
+        guard let started = firstSyncStartedAt, hasFetchedThisSession, hasPendingChanges == false, hold == nil else { return }
+        firstSyncStartedAt = nil
+        try? FileManager.default.removeItem(at: firstSyncMarker)
+        let merged = await store.firstSyncDidFinish()
+        await emit(.firstSyncFinished(duration: Date().timeIntervalSince(started), sent: counters.sentSaves, fetched: counters.fetchedModifications))
+        if merged > 0 { await emit(.duplicatesMerged(count: merged)) }
     }
 
     private func noteDroppedSave() {
@@ -221,6 +396,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             for failure in changes.failedZoneSaves {
                 Logger.error("Cloud sync could not save its zone: \(failure.error.code.rawValue)", context: "CloudSync")
                 setStatus(.failed(failure.error.localizedDescription))
+                await report(CloudSyncFailureCategory(failure.error))
             }
         case .willFetchChanges:
             counters.events["willFetchChanges", default: 0] += 1
@@ -228,8 +404,10 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         case .willSendChanges:
             setStatus(.sending)
         case .didFetchChanges, .didSendChanges:
+            if case .didFetchChanges = event { hasFetchedThisSession = true }
             if case .failed = status { break }
             if hold == nil { setStatus(isAccountAvailable ? .idle : .accountUnavailable) }
+            await finishFirstSyncIfDone()
         case .willFetchRecordZoneChanges:
             counters.events["willFetchZone", default: 0] += 1
         case .didFetchRecordZoneChanges(let result):
@@ -237,6 +415,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             if let error = result.error {
                 counters.events["didFetchZone.error\(error.code.rawValue)", default: 0] += 1
                 Logger.error("Cloud sync zone fetch failed: \(error.code.rawValue)", context: "CloudSync")
+                await report(CloudSyncFailureCategory(error))
             }
         @unknown default:
             break
@@ -304,8 +483,10 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         hold = interruption
         await metadata.saveHold(interruption)
         await metadata.resetSyncState()
+        sendTask?.cancel()
         engine = nil
         setStatus(.awaitingConfirmation(interruption))
+        await emit(.interrupted(interruption))
         await store.syncWasInterrupted(interruption)
     }
 
@@ -325,6 +506,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
                 // The user's keys were reset and the server copy is unreadable.
                 // This device still has everything, so rebuild the server copy from it.
                 Logger.info("Cloud sync is rebuilding the server copy after an encryption key reset", context: "CloudSync")
+                _ = await safetyBackup(.rebuildingServerCopy)
                 await metadata.resetSyncState()
                 await enqueueEverything(on: syncEngine)
             case .deleted, .purged:
@@ -351,6 +533,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) async {
         guard hold == nil else { return }
+        let before = counters
         var pendingSaves = Set<CKRecord.ID>()
         var pendingDeletes = Set<CKRecord.ID>()
         for change in syncEngine.state.pendingRecordZoneChanges {
@@ -402,9 +585,18 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         counters.fetchedDeletions += incoming.deletions.count
         await metadata.flush()
         await metadata.markZoneKnown()
+        if incoming.deletions.count >= configuration.largeDeletionThreshold,
+           lastLargeDeletionBackup.map({ Date().timeIntervalSince($0) > 3600 }) ?? true {
+            // Another device deleted a lot. The deletions are applied either way (they are the
+            // user's), but a copy from just before makes them undoable.
+            lastLargeDeletionBackup = Date()
+            _ = await safetyBackup(.largeIncomingDeletion(count: incoming.deletions.count))
+        }
         if incoming.isEmpty == false {
             await store.apply(incoming)
+            await emit(.fetched(modifications: incoming.modifications.count, deletions: incoming.deletions.count))
         }
+        await emitConflicts(since: before)
         await noteSynced()
         // The store has copied what it wanted; the decrypted copies do not outlive the batch.
         try? FileManager.default.removeItem(at: inbox)
@@ -416,6 +608,7 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
         _ changes: CKSyncEngine.Event.SentRecordZoneChanges,
         syncEngine: CKSyncEngine
     ) async {
+        let before = counters
         for saved in changes.savedRecords {
             await metadata.setSystemFields(CloudSyncRecordCoder.systemFields(of: saved), for: saved.recordID.recordName)
             CloudSyncRecordCoder.removeOutboxFiles(for: saved, outbox: outbox)
@@ -484,5 +677,26 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             await store.apply(serverWins)
         }
         try? FileManager.default.removeItem(at: inbox)
+
+        for failure in changes.failedRecordSaves where failure.error.code != .serverRecordChanged {
+            await report(CloudSyncFailureCategory(failure.error))
+        }
+        let saves = changes.savedRecords.count, deletes = changes.deletedRecordIDs.count
+        if saves + deletes > 0 {
+            let finished = hasPendingChanges == false
+            let latency = finished ? pendingSince.map { Date().timeIntervalSince($0) } : nil
+            if finished { pendingSince = nil }
+            await emit(.sent(saves: saves, deletes: deletes, latency: latency))
+        }
+        await emitConflicts(since: before)
+        await finishFirstSyncIfDone()
+    }
+
+    private func emitConflicts(since before: CloudSyncCounters) async {
+        let keptLocal = counters.conflictsKeptLocal - before.conflictsKeptLocal
+        let keptServer = counters.conflictsKeptServer - before.conflictsKeptServer
+        let overruled = counters.deletesOverruled - before.deletesOverruled
+        guard keptLocal + keptServer + overruled > 0 else { return }
+        await emit(.conflicts(keptLocal: keptLocal, keptServer: keptServer, editsOverDeletes: overruled))
     }
 }

@@ -38,4 +38,25 @@ public protocol CloudSyncStore: AnyObject, Sendable {
     /// need confirmation the app should ask the user, then call
     /// `CloudSyncEngine.confirmAndResume()`.
     func syncWasInterrupted(_ interruption: CloudSyncInterruption) async
+
+    /// Makes a copy of the app's data that the user can restore, before the engine does
+    /// something that changes a lot at once (see `CloudSyncSafetyReason`). Return false if no
+    /// copy could be made: for a first sync or a resume the engine then stops and tries again
+    /// at the next `start()`, rather than going on without a way back.
+    ///
+    /// The default makes no copy and returns true. Apps that hold user data should implement it.
+    func makeSafetyBackup(reason: CloudSyncSafetyReason) async -> Bool
+
+    /// Called once when this device's first sync has finished (everything sent, the first
+    /// fetch applied). The place to merge things two devices made independently before they
+    /// synced, such as two tags with the same name. Return how many duplicates were merged.
+    /// Any merge must be an ordinary local change, so it syncs to the other devices.
+    ///
+    /// The default merges nothing.
+    func firstSyncDidFinish() async -> Int
+}
+
+public extension CloudSyncStore {
+    func makeSafetyBackup(reason: CloudSyncSafetyReason) async -> Bool { true }
+    func firstSyncDidFinish() async -> Int { 0 }
 }

@@ -21,9 +21,31 @@ public struct CloudSyncConfiguration: Sendable {
     /// must be local, unique to this container, and not itself synced or shared.
     public var stateDirectory: URL
 
-    public init(containerIdentifier: String, zoneName: String, stateDirectory: URL) {
+    /// How long after a local change the engine sends it, gathering changes made close together.
+    /// `CKSyncEngine` on its own can wait much longer.
+    public var sendDelay: TimeInterval
+    /// Deleting at least this many records in one incoming batch triggers a safety copy first.
+    public var largeDeletionThreshold: Int
+    /// Local changes waiting longer than this are reported as stalled and pushed again by `checkHealth()`.
+    public var stallThreshold: TimeInterval
+    /// Receives every `CloudSyncEvent`, for analytics. Called on the engine's actor; keep it quick.
+    public var onEvent: (@Sendable (CloudSyncEvent) -> Void)?
+
+    public init(
+        containerIdentifier: String,
+        zoneName: String,
+        stateDirectory: URL,
+        sendDelay: TimeInterval = 1.5,
+        largeDeletionThreshold: Int = 25,
+        stallThreshold: TimeInterval = 120,
+        onEvent: (@Sendable (CloudSyncEvent) -> Void)? = nil
+    ) {
         self.containerIdentifier = containerIdentifier
         self.zoneName = zoneName
         self.stateDirectory = stateDirectory
+        self.sendDelay = sendDelay
+        self.largeDeletionThreshold = largeDeletionThreshold
+        self.stallThreshold = stallThreshold
+        self.onEvent = onEvent
     }
 }

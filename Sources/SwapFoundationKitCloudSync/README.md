@@ -33,3 +33,15 @@ await engine.recordsDidChange(saved: [CloudSyncRecordIdentifier(collection: "Tra
 - Call `recordsDidChange` for local saves and deletes only, never for changes it applied in `apply(_:)`.
 - Keep payloads under CloudKit's 1 MB record limit. Send large files (receipts, photos) as `CloudSyncAsset`s on the record, and add an Asset field `asset_<name>` and an encrypted Bytes field `assetKey_<name>` to that record type.
 - Keep `stateDirectory` local and unique per container.
+
+## Safety, speed and reporting
+
+What an app gets without writing more code, and what it can add:
+
+- **Safety copies.** Before a device's first sync (when it already holds records), before `confirmAndResume()`, before applying a batch from another device that deletes at least `largeDeletionThreshold` records (at most once an hour), and before rebuilding the server copy, the engine calls `CloudSyncStore.makeSafetyBackup(reason:)`. Implement it with the app's own backup. A first sync or a resume does not go on if it returns false: the engine reports `failed(.safetyBackup)` and tries again at the next `start()`.
+- **Tidying after a first sync.** `CloudSyncStore.firstSyncDidFinish()` runs once when a device's first sync is over (survives a quit mid-sync). Merge things two devices made independently there, as ordinary local changes, and return how many.
+- **Quick delivery.** A local change is sent `sendDelay` (1.5 s) after the last one in a burst, instead of whenever `CKSyncEngine` gets to it. Call `refresh()` when the app comes to the front, and every 30 s or so while it is in front, so another device's change shows without waiting for a push.
+- **Stalls.** `checkHealth()` (called by `refresh()`) reports changes that waited longer than `stallThreshold` and sends them again.
+- **Events.** `CloudSyncConfiguration.onEvent` receives every `CloudSyncEvent`: started, first sync finished, sent (with how long the oldest change waited), fetched, conflicts settled, failures by `CloudSyncFailureCategory`, interruptions, resumes, safety copies, stalls, recoveries, duplicates merged. `analyticsName` and `analyticsParameters` (counts in buckets) forward straight to an analytics service; failures are reported once per category every ten minutes.
+- **Activity.** `activity()` returns the last 200 notable events with exact counts, kept on the device, for a "Recent activity" list and support requests. Never record names or content.
+
