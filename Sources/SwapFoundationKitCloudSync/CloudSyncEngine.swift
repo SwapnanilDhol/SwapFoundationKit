@@ -182,7 +182,10 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
     private func scheduleSend() {
         sendTask?.cancel()
         let delay = configuration.sendDelay
-        sendTask = Task { [weak self] in
+        // Detached: a change can be reported from inside a CKSyncEngine delegate callback (the
+        // duplicate merge after a first sync), and a task started there inherits that callback's
+        // context. CKSyncEngine then traps on `sendChanges()` as a re-entrant call.
+        sendTask = Task.detached { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(max(0, delay) * 1_000_000_000))
             guard Task.isCancelled == false else { return }
             await self?.sendScheduled()
@@ -407,7 +410,9 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             if case .didFetchChanges = event { hasFetchedThisSession = true }
             if case .failed = status { break }
             if hold == nil { setStatus(isAccountAvailable ? .idle : .accountUnavailable) }
-            await finishFirstSyncIfDone()
+            // Outside the callback: finishing runs the app's duplicate merge, whose edits must be
+            // free to reach the engine again.
+            Task.detached { [weak self] in await self?.finishFirstSyncIfDone() }
         case .willFetchRecordZoneChanges:
             counters.events["willFetchZone", default: 0] += 1
         case .didFetchRecordZoneChanges(let result):
@@ -689,7 +694,8 @@ public actor CloudSyncEngine: CKSyncEngineDelegate {
             await emit(.sent(saves: saves, deletes: deletes, latency: latency))
         }
         await emitConflicts(since: before)
-        await finishFirstSyncIfDone()
+        // Outside the callback, as after a fetch: the duplicate merge's edits go back to the engine.
+        Task.detached { [weak self] in await self?.finishFirstSyncIfDone() }
     }
 
     private func emitConflicts(since before: CloudSyncCounters) async {
