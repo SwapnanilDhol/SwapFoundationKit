@@ -109,3 +109,24 @@ Full test run: 231 XCTest with the same two toolchain-dependent `SFKButtonColorR
 XCTest cases cover banner decoding, targeting, localization, impressions, dismissal and caching.
 
 Goaley 1.16.1 is the first adopter, pinned to `85716b2`, the commit before this record.
+
+## 4.2.0 release check — 2026-12-27
+
+Xcode 27.3; iPhone 18 Pro simulator. 4.2.0 adds to 4.1.0 and removes nothing:
+
+- macOS 14 support for the core, Networking, Authentication, Sync, Currency and CloudSync products. The UIKit and SwiftUI files are inside
+  `#if canImport(UIKit)`; `NSColor(hex:)` and `hexString()` match the `UIColor` versions.
+- `SwapFoundationKitCloudSync`, a new optional product: a `CKSyncEngine`-based sync engine.
+- Thousands separators in `SFKAmountInput`: `SFKAmountInput.TextField`, `grouped(_:locale:)` and
+  `ungrouped(_:locale:)`.
+- `ExchangeRateManager` applies fetched rates before it saves the cache and returns.
+
+`Scripts/v4-acceptance.py` and `Scripts/dependency-gate.sh` pass, and the API baseline was regenerated. The
+baseline and the type budget cover 11 products; `SwapFoundationKitCloudSync` is not in them yet, and the
+package has no tests for it.
+
+Full test run: 390 passed, 3 failed. Two are the `SFKButtonColorResolverTests` failures known since 4.0.0.
+The third, `lateSuccessfulAttestationIsPersistedAndReplayedExactly()`, depends on timing: it failed once on a
+busy Mac and then passed 15 times out of 15, and the Authentication sources are unchanged since 4.1.0.
+
+PassMaker (iPhone and Mac) was built and tested against this code before the tag.

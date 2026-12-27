@@ -7,6 +7,7 @@ Version 4 is a breaking release: features moved into opt-in products and legacy 
 ## Requirements
 
 - **iOS**: 17.0+
+- **macOS**: 14.0+ for the core, Networking, Authentication, Sync, Currency and CloudSync products; the UIKit and SwiftUI components are iOS only
 - **Swift**: 5.9+
 - **Dependencies (default product)**: none
 - **Optional products**: `SwapFoundationKitToast` + [Toast-Swift](https://github.com/BastiaanJansen/Toast-Swift) 2.1.3, and `SwapFoundationKitGoogleMobileAds` + Google Mobile Ads 13.6.0; `SwapFoundationKitOnboarding` (no third-party dependency)
@@ -21,7 +22,7 @@ of the default product.
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/SwapnanilDhol/SwapFoundationKit", from: "4.1.0")
+    .package(url: "https://github.com/SwapnanilDhol/SwapFoundationKit", from: "4.2.0")
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -66,6 +67,7 @@ Open [`SwapFoundationKitHost.xcodeproj`](SwapFoundationKitHost/SwapFoundationKit
 | [Networking](Sources/SwapFoundationKitNetworking/README.md) | HTTP client, reachability, request contracts, instrumentation |
 | [Authentication](Sources/SwapFoundationKitAuthentication/README.md) | App Attest, authenticated sessions, secure transport |
 | [Sync](Sources/SwapFoundationKitSync/README.md) | Explicit App Group storage and watch synchronization |
+| [CloudSync](Sources/SwapFoundationKitCloudSync/README.md) | Sync of an app's records with the user's private iCloud database (optional product, iOS and macOS) |
 | [Media](Sources/SwapFoundationKitMedia/README.md) | Image processing and remote image transport |
 | [Remote AI](Sources/SwapFoundationKitRemoteAI/README.md) | Host-configured AI requests over Networking |
 | [Firebase](Sources/SwapFoundationKitFirebase/README.md) | Host-handler-injected analytics adapter |
